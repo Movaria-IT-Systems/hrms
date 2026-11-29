@@ -3,7 +3,7 @@
 		<template #body>
 			<div class="grid grid-cols-1 lg:grid-cols-2 lg:items-start my-7 p-4 lg:px-8 gap-7 lg:gap-x-10">
 				<div class="flex flex-col items-center gap-7 min-w-0">
-					<CheckInPanel @changed="refreshHours" />
+					<CheckInPanel ref="checkinPanel" @changed="refreshHours" />
 					<HoursSummary ref="hours" />
 				</div>
 				<div class="flex flex-col items-center gap-7 min-w-0">
@@ -38,6 +38,7 @@ import { typeBadges } from "@/utils/dayKinds"
 
 const __ = inject("$translate")
 const hours = ref(null)
+const checkinPanel = ref(null)
 let refreshTimer = null
 
 const pendingApprovals = createResource({
@@ -56,17 +57,24 @@ function refreshHours() {
 	myRequests.reload()
 }
 
+// Punches also come from the terminal and other devices, and the live socket
+// drops while the phone sleeps. Reload the check-in state with everything else.
+function refreshAll() {
+	checkinPanel.value?.reload()
+	refreshHours()
+}
+
 function onVisible() {
-	if (document.visibilityState === "visible") refreshHours()
+	if (document.visibilityState === "visible") refreshAll()
 }
 
 onIonViewWillEnter(() => {
-	refreshHours()
+	refreshAll()
 	document.removeEventListener("visibilitychange", onVisible)
 	document.addEventListener("visibilitychange", onVisible)
 	clearInterval(refreshTimer)
 	refreshTimer = setInterval(() => {
-		if (document.visibilityState !== "hidden") refreshHours()
+		if (document.visibilityState !== "hidden") refreshAll()
 	}, 60_000)
 })
 

@@ -39,6 +39,8 @@
 import { computed, inject, ref, watch } from "vue"
 import { createResource } from "frappe-ui"
 
+import { isDeskNote } from "@/utils/deskNotes"
+
 const props = defineProps({
 	checkin: {
 		type: Object,
@@ -51,6 +53,11 @@ const props = defineProps({
 	suggestion: {
 		type: Object,
 		default: null,
+	},
+	// Log type of the day's last punch, so a new punch defaults to the other one.
+	previousLogType: {
+		type: String,
+		default: "",
 	},
 })
 
@@ -82,7 +89,7 @@ watch(
 )
 
 watch(
-	() => [props.checkin, props.defaultDate, props.suggestion],
+	() => [props.checkin, props.defaultDate, props.suggestion, props.previousLogType],
 	() => {
 		error.value = ""
 		if (props.checkin?.time) {
@@ -97,9 +104,15 @@ watch(
 			return
 		}
 		if (!dirty.value) {
-			logType.value = "IN"
+			logType.value = props.previousLogType === "IN" ? "OUT" : "IN"
 			const base = props.defaultDate ? dayjs(props.defaultDate) : dayjs()
-			time.value = base.hour(8).minute(0).second(0).format("YYYY-MM-DDTHH:mm")
+			time.value = base.isSame(dayjs(), "day")
+				? dayjs().format("YYYY-MM-DDTHH:mm")
+				: base
+						.hour(logType.value === "OUT" ? 17 : 8)
+						.minute(0)
+						.second(0)
+						.format("YYYY-MM-DDTHH:mm")
 		}
 	},
 	{ immediate: true }
@@ -144,16 +157,5 @@ function problemMessage(err) {
 		return ""
 	}
 	return problems[0] || __("Could not save the check-in")
-}
-
-function isDeskNote(message) {
-	const text = String(message)
-	return (
-		text.includes("hour variance") ||
-		text.includes("Overtime Ledger Entry") ||
-		/Attendance .+ updated with /.test(text) ||
-		/Attendance .+ created/.test(text) ||
-		text.includes("SAVEPOINT workday_checkin_sync")
-	)
 }
 </script>

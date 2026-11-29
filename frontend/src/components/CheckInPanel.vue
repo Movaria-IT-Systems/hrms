@@ -5,26 +5,43 @@
 		</h2>
 
 		<template v-if="settings.data?.allow_employee_checkin_from_mobile_app">
-			<div class="font-medium text-sm text-gray-500 mt-1.5" v-if="lastLog">
-				<span>{{ __("Last {0} was at {1}", [__(lastLogType), formatTimestamp(lastLog.time)]) }}</span>
+			<div class="font-medium text-sm text-gray-500 mt-1.5" v-if="loaded && lastLog">
+				<span v-if="checkedIn">{{ __("Checked in since {0}", [formatTimestamp(lastLog.time)]) }}</span>
+				<span v-else>{{ __("Last {0} was at {1}", [__(lastLogType), formatTimestamp(lastLog.time)]) }}</span>
 				<span class="whitespace-pre"> &middot; </span>
 				<router-link :to="{ name: 'EmployeeCheckinListView' }" v-slot="{ navigate }">
-					<span @click="navigate" class="underline">{{ __("View List") }}</span>
+					<span @click="navigate" class="underline cursor-pointer py-2">{{ __("View List") }}</span>
+				</router-link>
+			</div>
+			<div
+				v-if="loaded && forgotCheckout"
+				class="text-sm text-gray-700 bg-gray-100 rounded mt-3 p-3"
+			>
+				{{ __("Your check-in from {0} has no check-out.", [formatTimestamp(lastLog.time)]) }}
+				<router-link
+					:to="{ name: 'WorkdayDayView', params: { date: dayjs(lastLog.time).format('YYYY-MM-DD') } }"
+					v-slot="{ navigate }"
+				>
+					<span @click="navigate" class="underline font-medium cursor-pointer">
+						{{ __("Add the check-out") }}
+					</span>
 				</router-link>
 			</div>
 			<Button
 				class="mt-4 mb-1 drop-shadow-sm py-5 text-base"
 				id="open-checkin-modal"
-				:loading="checkins.list.loading"
+				:loading="!loaded"
+				:disabled="!loaded"
 				@click="handleEmployeeCheckin"
 			>
 				<template #prefix>
 					<FeatherIcon
+						v-if="loaded"
 						:name="nextAction.action === 'IN' ? 'arrow-right-circle' : 'arrow-left-circle'"
 						class="w-4"
 					/>
 				</template>
-				{{ nextAction.label }}
+				{{ loaded ? nextAction.label : "" }}
 			</Button>
 		</template>
 
@@ -39,14 +56,16 @@
 		trigger="open-checkin-modal"
 		:initial-breakpoint="1"
 		:breakpoints="[0, 1]"
+		@willPresent="onModalOpen"
+		@didDismiss="onModalClose"
 	>
 		<div class="h-120 w-full flex flex-col items-center justify-center gap-5 p-4 mb-5">
 			<div class="flex flex-col gap-1.5 mt-2 items-center justify-center">
 				<div class="font-bold text-xl">
-					{{ dayjs(checkinTimestamp).format("hh:mm:ss a") }}
+					{{ now.format("HH:mm:ss") }}
 				</div>
 				<div class="font-medium text-gray-500 text-sm">
-					{{ dayjs().format("D MMM, YYYY") }}
+					{{ now.format("D MMM, YYYY") }}
 				</div>
 			</div>
 
@@ -70,8 +89,13 @@
 				</div>
 			</template>
 
-			<Button :loading="saveCheckin.loading" variant="solid" class="w-full py-5 text-sm disabled:bg-gray-700" @click="submitLog(nextAction.action)">
-				{{ __("Confirm {0}", [nextAction.label]) }}
+			<Button
+				:loading="saveCheckin.loading"
+				variant="solid"
+				class="w-full py-5 text-sm disabled:bg-gray-700"
+				@click="submitLog(pendingAction.action)"
+			>
+				{{ __("Confirm {0}", [pendingAction.label]) }}
 			</Button>
 		</div>
 	</ion-modal>
@@ -83,20 +107,27 @@ import { computed, inject, ref, onMounted, onBeforeUnmount } from "vue"
 import { IonModal, modalController } from "@ionic/vue"
 
 import { formatTimestamp } from "@/utils/formatters"
+import { isDeskNote } from "@/utils/deskNotes"
+import { useListUpdate } from "@/composables/realtime"
 import { settings } from "@/data/settings"
 
 const emit = defineEmits(["changed"])
 
 const DOCTYPE = "Employee Checkin"
+// An IN older than this is a forgotten check-out, not a shift still running.
+// It is long enough for a late shift that ends after midnight.
+const OPEN_SHIFT_HOURS = 16
 
 const socket = inject("$socket")
 const employee = inject("$employee")
 const dayjs = inject("$dayjs")
 const __ = inject("$translate")
-const checkinTimestamp = ref(null)
+const now = ref(dayjs())
 const latitude = ref(0)
 const longitude = ref(0)
 const locationStatus = ref("")
+let clock = null
+let stopListUpdate = null
 
 const checkins = createListResource({
 	doctype: DOCTYPE,
@@ -104,28 +135,56 @@ const checkins = createListResource({
 	filters: {
 		employee: employee.data.name,
 	},
-	orderBy: "time desc",
+	orderBy: "time desc, creation desc",
+	pageLength: 1,
 })
-checkins.reload()
 
 const saveCheckin = createResource({
 	url: "hr_addon.api.employee_app.save_my_checkin",
 })
 
-const lastLog = computed(() => {
-	if (checkins.list.loading || !checkins.data) return {}
-	return checkins.data[0]
-})
+function reload() {
+	now.value = dayjs()
+	return checkins.reload()
+}
+reload()
+
+const loaded = computed(() => Array.isArray(checkins.data))
+
+const lastLog = computed(() => checkins.data?.[0] || null)
 
 const lastLogType = computed(() => {
-	return lastLog?.value?.log_type === "IN" ? "check-in" : "check-out"
+	return lastLog.value?.log_type === "IN" ? "check-in" : "check-out"
 })
 
+const forgotCheckout = computed(() => {
+	if (lastLog.value?.log_type !== "IN") return false
+	return now.value.diff(dayjs(lastLog.value.time), "hour", true) >= OPEN_SHIFT_HOURS
+})
+
+const checkedIn = computed(() => lastLog.value?.log_type === "IN" && !forgotCheckout.value)
+
 const nextAction = computed(() => {
-	return lastLog?.value?.log_type === "IN"
+	return checkedIn.value
 		? { action: "OUT", label: __("Check Out") }
 		: { action: "IN", label: __("Check In") }
 })
+
+// What the open sheet confirms. Fixed when the sheet opens, so a list update
+// arriving meanwhile cannot turn "Check In" into "Check Out" under the finger.
+const pendingAction = ref(nextAction.value)
+
+function onModalOpen() {
+	pendingAction.value = nextAction.value
+	now.value = dayjs()
+	clearInterval(clock)
+	clock = setInterval(() => (now.value = dayjs()), 1000)
+}
+
+function onModalClose() {
+	clearInterval(clock)
+	clock = null
+}
 
 function handleLocationSuccess(position) {
 	latitude.value = position.coords.latitude
@@ -152,22 +211,15 @@ const fetchLocation = () => {
 }
 
 const handleEmployeeCheckin = () => {
-	checkinTimestamp.value = dayjs().format("YYYY-MM-DD HH:mm:ss")
-
 	if (settings.data?.allow_geolocation_tracking) {
 		fetchLocation()
 	}
 }
 
-function isDeskNote(message) {
-	const text = String(message || "")
-	return (
-		text.includes("hour variance") ||
-		text.includes("Overtime Ledger Entry") ||
-		/Attendance .+ updated with /.test(text) ||
-		/Attendance .+ created/.test(text) ||
-		text.includes("SAVEPOINT workday_checkin_sync")
-	)
+function afterSave() {
+	modalController.dismiss()
+	reload()
+	emit("changed")
 }
 
 const submitLog = (logType) => {
@@ -176,7 +228,8 @@ const submitLog = (logType) => {
 	saveCheckin.submit(
 		{
 			log_type: logType,
-			time: checkinTimestamp.value,
+			// The moment of the confirm tap, not of opening the sheet.
+			time: dayjs().format("YYYY-MM-DD HH:mm:ss"),
 			latitude: latitude.value,
 			longitude: longitude.value,
 		},
@@ -193,8 +246,7 @@ const submitLog = (logType) => {
 					return
 				}
 
-				modalController.dismiss()
-				emit("changed")
+				afterSave()
 				toast({
 					title: __("Success"),
 					text: __("{0} successful!", [actionLabel]),
@@ -207,11 +259,12 @@ const submitLog = (logType) => {
 				const messages = (error.messages?.length ? error.messages : [error.message]).filter(Boolean)
 				const problems = messages.filter((message) => !isDeskNote(message))
 				if (messages.length && !problems.length) {
-					modalController.dismiss()
-					emit("changed")
+					afterSave()
 					return
 				}
 
+				// The punch may still be stored (or another device punched): show the real state.
+				reload()
 				for (const message of problems.length ? problems : [__("{0} failed!", [actionLabel])]) {
 					toast({
 						title: __("Error"),
@@ -227,17 +280,17 @@ const submitLog = (logType) => {
 }
 
 onMounted(() => {
-	socket.emit("doctype_subscribe", DOCTYPE)
-	socket.on("list_update", (data) => {
-		if (data.doctype == DOCTYPE) {
-			checkins.reload()
-			emit("changed")
-		}
+	// Punches also come from the Datafox terminal and from corrections in the workday view.
+	stopListUpdate = useListUpdate(socket, DOCTYPE, () => {
+		reload()
+		emit("changed")
 	})
 })
 
 onBeforeUnmount(() => {
-	socket.emit("doctype_unsubscribe", DOCTYPE)
-	socket.off("list_update")
+	stopListUpdate?.()
+	clearInterval(clock)
 })
+
+defineExpose({ reload })
 </script>

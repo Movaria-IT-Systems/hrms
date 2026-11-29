@@ -145,6 +145,7 @@ import { FeatherIcon, createDocumentResource, createResource, toast } from "frap
 
 import { showErrorAlert } from "@/utils/dialogs"
 import { formatCurrency } from "@/utils/formatters"
+import { useListUpdate } from "@/composables/realtime"
 
 import ProfileInfoModal from "@/components/ProfileInfoModal.vue"
 
@@ -292,17 +293,15 @@ const logout = async () => {
 
 
 
+let stopListUpdate = null
+
 onMounted(() => {
-	socket.emit("doctype_subscribe", DOCTYPE)
-	socket.on("list_update", (data) => {
-		if (data.doctype === DOCTYPE && data.name === employee.data.name) {
-			employeeDoc.reload()
-		}
+	stopListUpdate = useListUpdate(socket, DOCTYPE, (name) => {
+		if (name === employee.data.name) employeeDoc.reload()
 	})
 })
 
 onBeforeUnmount(() => {
-	socket.emit("doctype_unsubscribe", DOCTYPE)
-	socket.off("list_update")
+	stopListUpdate?.()
 })
 </script>

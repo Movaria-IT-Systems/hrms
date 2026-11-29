@@ -156,6 +156,7 @@
 								:checkin="formCheckin"
 								:suggestion="formCheckin ? null : suggestion"
 								:defaultDate="date"
+								:previousLogType="lastPunchType"
 								@saved="onSaved"
 							/>
 							<Button v-if="formCheckin" variant="ghost" class="w-full mt-2" @click="addAnother">
@@ -242,6 +243,10 @@ const removeCheckin = createResource({
 
 const isFuture = computed(() => dayjs(props.date).isAfter(dayjs(), "day"))
 
+const lastPunchType = computed(() => {
+	const punches = [...(day.data?.checkins || [])].sort((a, b) => String(a.time).localeCompare(String(b.time)))
+	return punches.at(-1)?.log_type || ""
+})
 const suggestion = computed(() => (ignoreSuggestion.value ? null : day.data?.suggestion || null))
 
 const hasFullDayLeave = computed(() => {
