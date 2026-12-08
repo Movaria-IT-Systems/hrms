@@ -29,7 +29,7 @@
 							</template>
 						</CheckInPanel>
 						<HoursSummary :summary="summary.data" />
-						<WeekStrip ref="week" />
+						<WeekStrip ref="week" :missing-days="Number(summary.data?.missing_days || 0)" />
 					</section>
 					<QuickLinks :groups="quickLinkGroups" :title="__('Quick Links')" />
 				</div>

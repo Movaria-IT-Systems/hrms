@@ -1,7 +1,12 @@
 <template>
 	<div class="flex flex-col gap-3">
 		<div class="flex flex-wrap items-baseline justify-between gap-2">
-			<h2 class="hr-h2">{{ __("This week") }}</h2>
+			<div class="flex items-baseline gap-3">
+				<h2 class="hr-h2">{{ __("This week") }}</h2>
+				<router-link v-if="missingDays" :to="{ name: 'WorkdayListView' }" class="hr-fix-count">
+					{{ __("{0} to fix", [missingDays]) }}
+				</router-link>
+			</div>
 			<router-link :to="{ name: 'WorkdayListView' }" class="text-sm font-medium text-[#1b7aad]">
 				{{ __("Open workday calendar") }} →
 			</router-link>
@@ -50,6 +55,14 @@ function reload() {
 	first.reload()
 	second?.reload()
 }
+
+defineProps({
+	// Working days this month with no check-in or leave, from get_my_hours_summary.
+	missingDays: {
+		type: Number,
+		default: 0,
+	},
+})
 
 defineExpose({ reload })
 

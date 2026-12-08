@@ -61,6 +61,17 @@
 							<span class="hr-muted text-[13px]">{{ todaySummary }}</span>
 						</div>
 
+						<p class="hr-note">
+							<FeatherIcon name="info" class="h-4 w-4 shrink-0" aria-hidden="true" />
+							<span>
+								{{
+									__(
+										"Plan your own time in your row: tap a day, then tap the last day of the period (or drag with the mouse). Then choose vacation, sick or home office."
+									)
+								}}
+							</span>
+						</p>
+
 						<div v-if="team.loading && !team.data" class="hr-muted py-10 text-center text-sm">
 							{{ __("Loading") }}
 						</div>
@@ -154,9 +165,6 @@
 									{{ item.label }}
 								</span>
 							</div>
-							<span class="hr-muted text-[13px]">
-								{{ __("Click a first and a last day in your row to plan time off.") }}
-							</span>
 						</div>
 					</section>
 
