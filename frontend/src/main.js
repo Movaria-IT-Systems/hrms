@@ -33,6 +33,7 @@ import "./theme/variables.css"
 
 import "./main.css"
 import "./theme/dark.css"
+import "./theme/hr-ui.css"
 
 const colorScheme = window.matchMedia("(prefers-color-scheme: dark)")
 function applySystemTheme() {

@@ -64,3 +64,28 @@ export function requestClass(kind, pending) {
 	if (!style) return ""
 	return pending ? `${style.soft} ${PENDING_BORDER} ${style.border}` : style.solid
 }
+
+const ATTENTION_LABELS = {
+	Missing: "No check-in",
+	"Missing Checkin": "Check-out missing",
+	Absent: "Absent",
+}
+
+// How a day from get_my_workdays looks in the workday calendar and the week strip
+// on Home. kind is leave, sick, home, holiday, missing, worked, off or open;
+// label is untranslated, so the caller passes it through __().
+export function dayLook(day) {
+	const hours = Number(day.actual_working_hours || 0)
+	const request = requestOnDay(day)
+	if (request) {
+		const name = { leave: "Vacation", sick: "Sick", home: "Home office" }[request.kind]
+		return { kind: request.kind, pending: request.pending, halfDay: request.halfDay, label: name, hours }
+	}
+	if (day.status === "Holiday") return { kind: "holiday", label: "Public holiday", hours }
+	if (day.needs_attention) {
+		return { kind: "missing", label: ATTENTION_LABELS[day.status] || "No check-in", hours }
+	}
+	if (hours > 0) return { kind: "worked", label: "", hours }
+	if (day.status === "Off" || day.status === "Not Workday") return { kind: "off", label: "", hours }
+	return { kind: "open", label: "", hours }
+}

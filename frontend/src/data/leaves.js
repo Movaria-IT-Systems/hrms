@@ -66,3 +66,14 @@ export const leaveBalance = createResource({
 		)
 	},
 })
+
+// Vacation days left this year from leaveBalance.data: every leave type except
+// sick leave. null when there is no allocation. Only ever your own balance.
+export function vacationDaysLeft(balanceMap) {
+	const rows = Object.entries(balanceMap || {}).filter(
+		([leaveType]) => !/sick|illness|krank|maladie|medical/i.test(leaveType)
+	)
+	if (!rows.length) return null
+	const total = rows.reduce((sum, [, info]) => sum + Number(info.balance_leaves || 0), 0)
+	return Number.isInteger(total) ? total : Number(total.toFixed(1))
+}

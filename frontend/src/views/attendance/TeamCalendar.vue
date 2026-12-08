@@ -1,215 +1,211 @@
 <template>
 	<ion-page>
-		<ion-header class="ion-no-border app-shell-header">
-			<div class="w-full app-shell">
-				<div class="flex flex-row bg-white shadow-sm py-4 px-3 items-center justify-between border-b">
-					<div class="flex flex-row items-center">
-						<Button variant="ghost" class="!px-1 mr-1 hover:bg-white" @click="router.back()">
-							<FeatherIcon name="chevron-left" class="h-5 w-5" />
-						</Button>
-						<h2 class="text-xl font-semibold text-gray-900">{{ __("Team") }}</h2>
-					</div>
-					<div class="flex flex-row items-center gap-2">
-						<Button variant="ghost" class="!px-2" @click="shiftMonth(-1)">
-							<FeatherIcon name="chevron-left" class="h-5 w-5" />
-						</Button>
-						<button
-							type="button"
-							class="text-sm font-medium text-gray-800 min-w-28 text-center"
-							:title="__('Back to this month')"
-							@click="cursor = dayjs().startOf('month')"
-						>
-							{{ monthLabel }}
-						</button>
-						<Button variant="ghost" class="!px-2" @click="shiftMonth(1)">
-							<FeatherIcon name="chevron-right" class="h-5 w-5" />
-						</Button>
-					</div>
-				</div>
-			</div>
-		</ion-header>
 		<ion-content class="app-shell-content">
-			<div class="flex flex-col min-h-full w-full app-shell p-4 lg:px-8 gap-4">
-				<div class="flex flex-wrap items-center gap-3">
-					<select
-						v-model="department"
-						class="rounded-lg border border-gray-300 bg-white pl-3 pr-9 py-2 text-sm text-gray-800"
-					>
-						<option value="">{{ __("All departments") }}</option>
-						<option v-for="name in team.data?.departments || []" :key="name" :value="name">
-							{{ name }}
-						</option>
-					</select>
-					<div class="text-sm text-gray-600">{{ todaySummary }}</div>
-				</div>
-
-				<div class="rounded-xl bg-gray-50 text-gray-700 text-sm px-4 py-3 flex items-start gap-2">
-					<FeatherIcon name="info" class="h-4 w-4 mt-0.5 shrink-0" />
-					<span>
-						{{
-							__(
-								"Plan your own time in your row: tap a day, then tap the last day of the period (or drag with the mouse). Then choose vacation, sick or home office."
-							)
-						}}
-					</span>
-				</div>
-
-				<div class="bg-white rounded-2xl overflow-hidden border border-gray-100">
-					<div v-if="team.loading && !team.data" class="text-sm text-gray-500 py-10 text-center">
-						{{ __("Loading") }}
+			<div class="hr-page flex min-h-full w-full flex-col">
+				<div class="hr-wash" aria-hidden="true"><span></span><span></span><span></span></div>
+				<div class="hr-wrap mx-auto flex w-full max-w-[87.5rem] flex-1 flex-col gap-5 px-4 py-6 lg:px-8">
+					<div class="flex flex-col gap-1">
+						<nav class="hr-crumb" :aria-label="__('Breadcrumb')">
+							<router-link :to="{ name: 'Home' }">{{ __("Home") }}</router-link>
+							<span aria-hidden="true">/</span>
+							<span aria-current="page">{{ __("Team calendar") }}</span>
+						</nav>
+						<h1 class="hr-h1">{{ __("Team calendar") }}</h1>
 					</div>
-					<div v-else-if="!members.length" class="text-sm text-gray-500 py-10 text-center">
-						{{ __("No employees found") }}
-					</div>
-					<div v-else ref="scroller" class="overflow-x-auto select-none">
-						<table class="border-separate border-spacing-0 text-sm w-full">
-							<thead>
-								<tr>
-									<th
-										class="sticky left-0 z-20 bg-white min-w-56 max-w-72 px-4 py-3 text-left text-sm font-semibold text-gray-800 border-b border-[#c8c8c8]"
-									>
-										{{ __("Member") }}
-									</th>
-									<th
-										v-for="date in dates"
-										:key="date.key"
-										:data-today="date.isToday || undefined"
-										class="px-0.5 py-3 font-bold border-b border-[#c8c8c8] text-center text-[16px] leading-none"
-										:class="[
-											date.isToday ? 'text-blue-700' : 'text-gray-800',
-											date.isWeekend ? 'bg-[#e4e7ee] team-weekend' : 'bg-white',
-										]"
-									>
-										{{ date.weekday }}
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								<tr v-for="member in members" :key="member.employee" :class="member.is_me ? 'team-me' : ''">
-									<td
-										class="sticky left-0 z-10 min-w-56 max-w-72 px-4 py-2.5 border-b border-[#c8c8c8]"
-										:class="member.is_me ? 'bg-amber-50 team-me' : 'bg-white'"
-									>
-										<div class="truncate text-[17px] font-semibold text-gray-900 leading-tight" :title="member.employee_name">
-											{{ member.employee_name }}
-										</div>
-										<div class="truncate text-[13px] mt-0.5" :class="member.is_me ? 'text-amber-800 font-medium team-me-note' : 'text-gray-600'">
-											{{ member.is_me ? __("You · tap days to plan") : member.department || member.designation || "" }}
-										</div>
-									</td>
-									<td
-										v-for="(cell, index) in member.days"
-										:key="cell.date"
-										class="px-0.5 py-2 border-b border-[#c8c8c8] text-center"
-										:class="dates[index]?.isWeekend ? 'bg-[#e4e7ee] team-weekend' : 'bg-white'"
-									>
-										<button
-											type="button"
-											class="h-9 w-9 min-w-9 mx-auto rounded-md flex items-center justify-center"
-											:class="[
-												member.is_me && inRange(cell.date) ? 'bg-[#111827] text-white dark:bg-[#f4f4f5] dark:text-[#111827]' : cellClass(cell),
-												!member.is_me && isSelected(member, cell) ? 'ring-2 ring-gray-900' : '',
-												member.is_me ? 'cursor-pointer hover:ring-2 hover:ring-gray-300' : '',
-											]"
-											:title="`${member.employee_name} · ${dayjs(cell.date).format('ddd, D MMM')} · ${describe(cell)}`"
-											@pointerdown="member.is_me ? startDrag(cell, $event) : null"
-											@pointerenter="member.is_me ? dragRange(cell) : null"
-											@click="member.is_me ? tapMyDay(cell) : select(member, cell)"
-										>
-											<FeatherIcon v-if="icon(cell)" :name="icon(cell)" class="h-3.5 w-3.5" />
-											<span v-else-if="cell.half_day" class="text-[10px] font-semibold">½</span>
-											<span
-												v-else
-												class="text-[13px] font-semibold tabular-nums leading-none"
-												:class="dayNumberClass(cell, dates[index])"
-											>
-												{{ dates[index]?.day }}
-											</span>
-										</button>
-									</td>
-								</tr>
-							</tbody>
-						</table>
-					</div>
-				</div>
 
-				<div v-if="selected" class="bg-white rounded-xl px-4 py-3 flex items-center justify-between gap-3">
-					<div>
-						<div class="text-sm font-semibold text-gray-900">
-							{{ selected.member.employee_name }} · {{ dayjs(selected.cell.date).format("ddd, D MMM") }}
-						</div>
-						<div class="text-sm text-gray-600 mt-0.5">{{ describe(selected.cell) }}</div>
-					</div>
-					<Button variant="ghost" class="!px-1" @click="selected = null">
-						<FeatherIcon name="x" class="h-4 w-4" />
-					</Button>
-				</div>
-
-				<div class="flex flex-wrap gap-x-4 gap-y-2 px-1 text-[13px] text-gray-800">
-					<span v-for="item in legend" :key="item.kind" class="inline-flex items-center gap-1.5">
-						<span class="h-4 w-4 rounded flex items-center justify-center" :class="item.tone">
-							<FeatherIcon v-if="item.icon" :name="item.icon" class="h-2.5 w-2.5" />
-						</span>
-						{{ item.label }}
-					</span>
-					<span class="inline-flex items-center gap-1.5">
-						<span class="h-4 w-4 rounded border-2 border-dashed border-gray-400" />
-						{{ __("Waiting for approval") }}
-					</span>
-				</div>
-
-				<div v-if="range" class="sticky bottom-4 z-30 mt-auto">
-					<div class="mx-auto max-w-2xl bg-gray-900 text-white rounded-2xl shadow-xl p-4 flex flex-col gap-3">
-						<div class="flex items-start justify-between gap-3">
-							<div>
-								<div class="text-base font-semibold">{{ rangeTitle }}</div>
-								<div class="text-xs text-gray-300 mt-0.5">{{ rangeHint }}</div>
+					<section class="hr-panel flex flex-col gap-5 px-4 pb-5 pt-4 sm:px-5">
+						<div class="flex flex-wrap items-center justify-between gap-3">
+							<div class="flex items-center gap-1">
+								<MonthPicker v-model="cursor" />
+								<button type="button" class="hr-btn hr-btn-today ml-2" :disabled="!todayDoesSomething" @click="goToday">{{ __("Today") }}</button>
 							</div>
-							<button type="button" class="p-1 text-gray-300 hover:text-white" @click="clearRange">
-								<FeatherIcon name="x" class="h-5 w-5" />
+							<div class="flex flex-wrap items-center gap-1">
+								<button
+									type="button"
+									class="hr-btn"
+									:aria-expanded="filterOpen ? 'true' : 'false'"
+									@click="filterOpen = !filterOpen"
+								>
+									<FeatherIcon name="sliders" class="h-[17px] w-[17px]" />
+									{{ department || __("All departments") }}
+								</button>
+								<button
+									type="button"
+									class="hr-btn"
+									:aria-pressed="absentOnly ? 'true' : 'false'"
+									@click="absentOnly = !absentOnly"
+								>
+									{{ __("Absent today") }}
+									<span class="font-semibold text-[#1b7aad]">{{ absentToday.length }}</span>
+								</button>
+								<button type="button" class="hr-btn hr-btn-primary ml-2" @click="planTimeOff">
+									<FeatherIcon name="plus" class="h-[17px] w-[17px]" />
+									{{ __("Plan time off") }}
+								</button>
+							</div>
+						</div>
+
+						<div v-if="filterOpen" class="-mt-2 flex flex-wrap items-center gap-3">
+							<label class="hr-label" for="tc-department">{{ __("Department") }}</label>
+							<select id="tc-department" v-model="department" class="tc-select">
+								<option value="">{{ __("All departments") }}</option>
+								<option v-for="name in team.data?.departments || []" :key="name" :value="name">
+									{{ name }}
+								</option>
+							</select>
+							<span class="hr-muted text-[13px]">{{ todaySummary }}</span>
+						</div>
+
+						<p class="hr-note">
+							<FeatherIcon name="info" class="h-4 w-4 shrink-0" aria-hidden="true" />
+							<span>
+								{{
+									__(
+										"Plan your own time in your row: tap a day, then tap the last day of the period (or drag with the mouse). Then choose vacation, sick or home office."
+									)
+								}}
+							</span>
+						</p>
+
+						<div v-if="team.loading && !team.data" class="hr-muted py-10 text-center text-sm">
+							{{ __("Loading") }}
+						</div>
+						<div v-else-if="!visibleMembers.length" class="hr-muted py-10 text-center text-sm">
+							{{ absentOnly ? __("Nobody is away today") : __("No employees found") }}
+						</div>
+						<div v-else ref="scroller" class="select-none overflow-x-auto">
+							<table class="w-full border-separate border-spacing-0 text-sm">
+								<thead>
+									<tr>
+										<th
+											class="tc-name min-w-40 max-w-52 border-b border-[#e6e6e6] pb-2.5 pr-3 text-left align-bottom text-[13px] font-normal text-[#666] sm:min-w-[200px] sm:max-w-[13rem] dark:border-[#333]"
+										>
+											{{ visibleMembers.length === 1 ? __("1 person") : __("{0} people", [visibleMembers.length]) }}
+										</th>
+										<th
+											v-for="date in dates"
+											:key="date.key"
+											:data-today="date.isToday || undefined"
+											class="border-b border-[#e6e6e6] px-0 pb-2 text-center font-normal dark:border-[#333]"
+										>
+											<span class="flex flex-col items-center gap-1">
+												<span
+													class="text-[11px] leading-[14px]"
+													:class="date.isToday ? 'text-[#1b7aad]' : date.isOff ? 'text-[#9a9a9a]' : 'hr-muted'"
+												>
+													{{ date.weekday }}
+												</span>
+												<span class="tc-head-num" :class="[date.isToday && 'is-today', date.isOff && !date.isToday && 'text-[#9a9a9a]']">
+													{{ date.day }}
+												</span>
+											</span>
+										</th>
+									</tr>
+								</thead>
+								<tbody>
+									<tr v-for="member in visibleMembers" :key="member.employee" class="tc-row">
+										<td class="tc-name min-w-40 max-w-52 py-2 pr-3 sm:min-w-[200px] sm:max-w-[13rem]">
+											<div class="flex items-center gap-2.5">
+												<span class="tc-avatar" :class="member.is_me && 'is-me'" aria-hidden="true">
+													{{ initials(member.employee_name) }}
+												</span>
+												<div class="min-w-0">
+													<div class="truncate text-sm font-medium leading-[19px]" :title="member.employee_name">
+														{{ member.employee_name }}
+													</div>
+													<div class="hr-muted flex items-center gap-2.5 text-xs leading-4">
+														<span class="truncate">
+															{{ member.is_me ? __("You") : member.department || member.designation || "" }}
+														</span>
+														<span
+															v-if="member.is_me && vacationLeft !== null"
+															class="inline-flex shrink-0 items-center gap-1"
+															:title="__('Vacation days left this year')"
+														>
+															<FeatherIcon name="sun" class="h-3.5 w-3.5 text-[#ca8a04]" aria-hidden="true" />
+															{{ __("{0} days left", [vacationLeft]) }}
+														</span>
+													</div>
+												</div>
+											</div>
+										</td>
+										<td v-for="(cell, index) in member.days" :key="cell.date" class="p-0 text-center">
+											<button
+												type="button"
+												class="tc-tile"
+												:class="tileClass(member, cell, dates[index])"
+												:title="`${member.employee_name} · ${dayjs(cell.date).format('ddd, D MMM')} · ${describe(cell)}`"
+												:aria-label="`${dayjs(cell.date).format('ddd, D MMM')}: ${describe(cell)}`"
+												@pointerdown="member.is_me ? startDrag(cell, $event) : null"
+												@pointerenter="member.is_me ? dragRange(cell) : null"
+												@click="member.is_me ? tapMyDay(cell) : select(member, cell)"
+											>
+												<FeatherIcon
+													v-if="KINDS[cell.kind]?.icon && !(member.is_me && inRange(cell.date))"
+													:name="KINDS[cell.kind].icon"
+													class="h-[15px] w-[15px]"
+												/>
+												<template v-else>{{ dates[index]?.day }}</template>
+											</button>
+										</td>
+									</tr>
+								</tbody>
+							</table>
+						</div>
+
+						<div class="flex flex-wrap items-center justify-between gap-3">
+							<div class="hr-legend">
+								<span v-for="item in legend" :key="item.key">
+									<span class="hr-swatch" :class="item.tile"></span>
+									{{ item.label }}
+								</span>
+							</div>
+						</div>
+					</section>
+
+					<div v-if="selected" class="sticky bottom-4 z-30 mt-auto flex justify-center">
+						<div class="hr-actionbar">
+							<span class="font-medium">
+								{{ selected.member.employee_name }} · {{ dayjs(selected.cell.date).format("ddd, D MMM") }}
+							</span>
+							<span class="hr-actionbar-hint mr-2">{{ describe(selected.cell) }}</span>
+							<button type="button" class="hr-actionbar-quiet" :aria-label="__('Close')" @click="selected = null">
+								<FeatherIcon name="x" class="h-4 w-4" />
 							</button>
 						</div>
-						<div v-if="rangeRequest" class="flex gap-2">
-							<button
-								type="button"
-								class="flex-1 rounded-xl bg-white text-gray-900 px-3 py-2.5 text-sm font-medium"
-								@click="openExisting"
-							>
-								{{ rangeRequest.pending ? __("Change or withdraw request") : __("View request") }}
-							</button>
-							<button
-								v-if="rangeIsSingleDay && !isFutureRange"
-								type="button"
-								class="rounded-xl bg-white/10 px-3 py-2.5 text-sm font-medium"
-								@click="openMyDay(range.start)"
-							>
-								{{ __("Open day") }}
-							</button>
+					</div>
+
+					<div v-if="range" class="sticky bottom-4 z-30 mt-auto flex justify-center">
+						<div class="hr-actionbar max-w-full" role="region" :aria-label="__('Plan time off')">
+							<span class="mr-1 font-medium">{{ rangeTitle }}</span>
+							<span class="hr-actionbar-hint mr-2">{{ rangeHint }}</span>
+							<template v-if="rangeRequest">
+								<button type="button" @click="openExisting">
+									{{ rangeRequest.pending ? __("Change or withdraw request") : __("View request") }}
+								</button>
+								<button v-if="rangeIsSingleDay && !isFutureRange" type="button" @click="openMyDay(range.start)">
+									{{ __("Open day") }}
+								</button>
+							</template>
+							<template v-else>
+								<button v-for="option in planOptions" :key="option.kind" type="button" @click="plan(option.kind)">
+									<FeatherIcon :name="option.icon" class="h-4 w-4" />
+									{{ option.label }}
+								</button>
+								<button v-if="rangeIsSingleDay && !isFutureRange" type="button" @click="openMyDay(range.start)">
+									{{ __("Fix check-ins") }}
+								</button>
+							</template>
+							<button type="button" class="hr-actionbar-quiet" @click="clearRange">{{ __("Cancel") }}</button>
 						</div>
-						<div v-else class="grid grid-cols-3 gap-2">
-							<button
-								v-for="option in planOptions"
-								:key="option.kind"
-								type="button"
-								class="flex flex-col items-center gap-1 rounded-xl bg-white/10 hover:bg-white/20 px-2 py-2.5 text-sm font-medium"
-								@click="plan(option.kind)"
-							>
-								<FeatherIcon :name="option.icon" class="h-4 w-4" />
-								{{ option.label }}
-							</button>
-						</div>
-						<button
-							v-if="!rangeRequest && rangeIsSingleDay && !isFutureRange"
-							type="button"
-							class="text-xs text-gray-300 underline self-start"
-							@click="openMyDay(range.start)"
-						>
-							{{ __("Open this day to fix check-ins") }}
-						</button>
 					</div>
 				</div>
 			</div>
 		</ion-content>
+
+		<ion-footer class="ion-no-border">
+			<AppTabBar active="leaves" />
+		</ion-footer>
 
 		<RequestSheet
 			:open="sheet.open"
@@ -227,10 +223,13 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { useRouter } from "vue-router"
-import { IonPage, IonHeader, IonContent, onIonViewWillEnter } from "@ionic/vue"
+import { IonPage, IonContent, IonFooter, onIonViewWillEnter } from "@ionic/vue"
 import { createResource, FeatherIcon, toast } from "frappe-ui"
 
 import RequestSheet from "@/components/RequestSheet.vue"
+import AppTabBar from "@/components/AppTabBar.vue"
+import MonthPicker from "@/components/MonthPicker.vue"
+import { leaveBalance, vacationDaysLeft } from "@/data/leaves"
 
 const __ = inject("$translate")
 const dayjs = inject("$dayjs")
@@ -243,22 +242,16 @@ const scroller = ref(null)
 const range = ref(null)
 const dragging = ref(false)
 const sheet = reactive({ open: false, kind: "leave", request: null })
+const filterOpen = ref(false)
+const absentOnly = ref(false)
 
+// Tile look per day kind. Days without a request show their date, faded.
 const KINDS = {
-	work: { tone: "bg-green-200 text-green-800", icon: null, label: __("At work") },
-	home: { tone: "bg-purple-200 text-purple-800", icon: "home", label: __("Home office") },
-	leave: { tone: "bg-blue-100 text-blue-800", icon: "sun", label: __("Vacation") },
-	sick: { tone: "bg-red-100 text-red-800", icon: "thermometer", label: __("Sick") },
-	holiday: { tone: "bg-gray-200 text-gray-600", icon: "gift", label: __("Holiday") },
-	missing: { tone: "bg-orange-100 text-orange-800", icon: "alert-circle", label: __("Not recorded") },
-	open: { tone: "bg-white border-2 border-[#5c5c5c] team-open", icon: null, label: __("Planned workday") },
-	free: { tone: "bg-[#f4f4f5] border border-[#8a8a8a] team-free", icon: null, label: __("Free day") },
-}
-
-const PENDING_BORDERS = {
-	home: "border-purple-400",
-	leave: "border-blue-400",
-	sick: "border-red-400",
+	leave: { tile: "k-leave", icon: "sun", label: __("Vacation") },
+	sick: { tile: "k-sick", icon: "thermometer", label: __("Sick") },
+	home: { tile: "k-home", icon: "home", label: __("Home office") },
+	holiday: { tile: "k-holiday", icon: "calendar", label: __("Public holiday") },
+	missing: { tile: "is-missing", icon: null, label: __("Not recorded") },
 }
 
 const planOptions = computed(() => [
@@ -267,19 +260,25 @@ const planOptions = computed(() => [
 	{ kind: "home_office", label: __("Home office"), icon: "home" },
 ])
 
-const legend = computed(() =>
-	["work", "home", "leave", "sick", "holiday", "missing", "open"].map((kind) => ({
-		kind,
-		...KINDS[kind],
-	}))
-)
+const legend = computed(() => [
+	{ key: "leave", tile: "k-leave", label: __("Vacation") },
+	{ key: "pending", tile: "k-leave is-pending", label: __("Waiting for approval") },
+	{ key: "sick", tile: "k-sick", label: __("Sick") },
+	{ key: "home", tile: "k-home", label: __("Home office") },
+	{ key: "holiday", tile: "k-holiday", label: __("Public holiday") },
+	{ key: "missing", tile: "is-missing", label: __("Not recorded") },
+	{ key: "weekend", tile: "is-weekend", label: __("Weekend") },
+])
 
 const monthLabel = computed(() => cursor.value.format("MMMM YYYY"))
 
 const team = createResource({
 	url: "hr_addon.api.team_calendar.get_team_calendar",
 	onSuccess() {
-		nextTick(scrollToToday)
+		nextTick(() => {
+			scrollToToday()
+			measureTable()
+		})
 	},
 })
 
@@ -301,8 +300,29 @@ const dates = computed(() => {
 			isWeekend: [0, 6].includes(date.day()),
 			isToday: date.isSame(dayjs(), "day"),
 		}
-	})
+	}).map((date, index) => ({
+		...date,
+		isOff: date.isWeekend || myDays.value[index]?.kind === "holiday",
+	}))
 })
+
+const todayKey = computed(() => dayjs().format("YYYY-MM-DD"))
+
+const absentToday = computed(() =>
+	members.value.filter((member) => {
+		const cell = member.days.find((day) => day.date === todayKey.value)
+		return cell && ["leave", "sick"].includes(cell.kind)
+	})
+)
+
+// "Absent today" keeps your own row, so you can still plan from it.
+const visibleMembers = computed(() => {
+	if (!absentOnly.value) return members.value
+	return members.value.filter((member) => member.is_me || absentToday.value.includes(member))
+})
+
+// Only your own balance: colleagues' vacation days are not shown.
+const vacationLeft = computed(() => vacationDaysLeft(leaveBalance.data))
 
 const todaySummary = computed(() => {
 	const today = dayjs().format("YYYY-MM-DD")
@@ -363,10 +383,6 @@ function load() {
 	})
 }
 
-function shiftMonth(offset) {
-	cursor.value = cursor.value.add(offset, "month")
-}
-
 function scrollToToday() {
 	const container = scroller.value
 	const column = container?.querySelector("[data-today]")
@@ -374,22 +390,44 @@ function scrollToToday() {
 	container.scrollLeft = Math.max(0, column.offsetLeft - container.clientWidth / 2)
 }
 
-function cellClass(cell) {
-	const tone = (KINDS[cell.kind] || KINDS.free).tone
-	if (!cell.pending) return tone
-	return `${tone} border-2 border-dashed ${PENDING_BORDERS[cell.kind] || "border-gray-400"}`
+// "Today" does something when another month is shown, or when the table is wider
+// than the screen and can scroll back to today. Otherwise it is disabled.
+const tableScrolls = ref(false)
+function measureTable() {
+	const container = scroller.value
+	tableScrolls.value = !!container && container.scrollWidth > container.clientWidth + 1
+}
+const todayDoesSomething = computed(() => !cursor.value.isSame(dayjs(), "month") || tableScrolls.value)
+
+function tileClass(member, cell, date) {
+	const kind = KINDS[cell.kind]
+	return [
+		kind?.tile,
+		cell.pending && "is-pending",
+		date?.isWeekend && !kind?.icon && "is-weekend",
+		date?.isWeekend && kind?.icon && cell.kind !== "holiday" && "is-off-day",
+		member.is_me && "is-mine",
+		member.is_me && inRange(cell.date) && "is-picked",
+		!member.is_me && isSelected(member, cell) && "is-selected",
+	]
 }
 
-function icon(cell) {
-	return (KINDS[cell.kind] || KINDS.free).icon
+function initials(name) {
+	const parts = (name || "").trim().split(/\s+/).filter(Boolean)
+	if (!parts.length) return "?"
+	const first = parts[0][0]
+	const last = parts.length > 1 ? parts[parts.length - 1][0] : ""
+	return `${first}${last}`.toUpperCase()
 }
 
-function dayNumberClass(cell, date) {
-	if (date?.isToday) {
-		return "inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-white"
-	}
-	if (cell.kind === "work") return ""
-	return "text-gray-800"
+function goToday() {
+	const thisMonth = dayjs().startOf("month")
+	if (cursor.value.isSame(thisMonth, "month")) nextTick(scrollToToday)
+	else cursor.value = thisMonth
+}
+
+function planTimeOff() {
+	router.push({ name: "LeaveApplicationFormView" })
 }
 
 function describe(cell) {
@@ -505,8 +543,14 @@ function openMyDay(date) {
 	router.push({ name: "WorkdayDayView", params: { date } })
 }
 
-onMounted(() => window.addEventListener("pointerup", stopDrag))
-onBeforeUnmount(() => window.removeEventListener("pointerup", stopDrag))
+onMounted(() => {
+	window.addEventListener("pointerup", stopDrag)
+	window.addEventListener("resize", measureTable)
+})
+onBeforeUnmount(() => {
+	window.removeEventListener("pointerup", stopDrag)
+	window.removeEventListener("resize", measureTable)
+})
 
 watch([cursor, department], () => {
 	clearRange()

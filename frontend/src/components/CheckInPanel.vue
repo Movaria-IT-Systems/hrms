@@ -1,52 +1,54 @@
 <template>
-	<div class="flex flex-col bg-white rounded w-full py-6 px-4 border-none">
-		<h2 class="text-lg font-bold text-gray-900">
-			{{ __("Hey, {0} 👋", [employee?.data?.first_name]) }}
-		</h2>
+	<div class="flex w-full flex-col gap-9">
+		<div>
+			<p class="hr-muted m-0 mb-1.5 text-sm">{{ dayjs().format("dddd, D MMMM YYYY") }}</p>
+			<h1 class="hr-h1 hr-h1-lg">{{ greeting }}</h1>
+		</div>
 
-		<template v-if="settings.data?.allow_employee_checkin_from_mobile_app">
-			<div class="font-medium text-sm text-gray-500 mt-1.5" v-if="loaded && lastLog">
-				<span v-if="checkedIn">{{ __("Checked in since {0}", [formatTimestamp(lastLog.time)]) }}</span>
-				<span v-else>{{ __("Last {0} was at {1}", [__(lastLogType), formatTimestamp(lastLog.time)]) }}</span>
-				<span class="whitespace-pre"> &middot; </span>
-				<router-link :to="{ name: 'EmployeeCheckinListView' }" v-slot="{ navigate }">
-					<span @click="navigate" class="underline cursor-pointer py-2">{{ __("View List") }}</span>
-				</router-link>
+		<div class="flex flex-col gap-3.5">
+			<div class="flex flex-wrap items-end justify-between gap-4">
+				<div class="min-w-0">
+					<slot name="today" />
+				</div>
+				<button
+					v-if="settings.data?.allow_employee_checkin_from_mobile_app"
+					id="open-checkin-modal"
+					type="button"
+					class="hr-btn hr-btn-primary hr-btn-lg w-full min-w-[150px] sm:w-auto"
+					:disabled="!loaded"
+					@click="handleEmployeeCheckin"
+				>
+					{{ loaded ? nextAction.label : __("Loading") }}
+				</button>
+			</div>
+			<slot name="bar" />
+			<div class="hr-muted text-sm">
+				<template v-if="settings.data?.allow_employee_checkin_from_mobile_app && loaded && lastLog">
+					<span v-if="checkedIn">{{ __("Checked in since {0}", [formatTimestamp(lastLog.time)]) }}</span>
+					<span v-else>{{ __("Last {0} was at {1}", [__(lastLogType), formatTimestamp(lastLog.time)]) }}</span>
+					<router-link :to="{ name: 'EmployeeCheckinListView' }" class="ml-3 font-medium text-[#1b7aad]">
+						{{ __("View List") }}
+					</router-link>
+				</template>
+				<span v-else-if="settings.data?.allow_employee_checkin_from_mobile_app && loaded">
+					{{ __("Not checked in yet") }}
+				</span>
 			</div>
 			<div
-				v-if="loaded && forgotCheckout"
-				class="text-sm text-gray-700 bg-gray-100 rounded mt-3 p-3"
+				v-if="settings.data?.allow_employee_checkin_from_mobile_app && loaded && forgotCheckout"
+				class="hr-callout w-full text-sm"
+				role="status"
 			>
-				{{ __("Your check-in from {0} has no check-out.", [formatTimestamp(lastLog.time)]) }}
-				<router-link
-					:to="{ name: 'WorkdayDayView', params: { date: dayjs(lastLog.time).format('YYYY-MM-DD') } }"
-					v-slot="{ navigate }"
-				>
-					<span @click="navigate" class="underline font-medium cursor-pointer">
+				<span>
+					{{ __("Your check-in from {0} has no check-out.", [formatTimestamp(lastLog.time)]) }}
+					<router-link
+						:to="{ name: 'WorkdayDayView', params: { date: dayjs(lastLog.time).format('YYYY-MM-DD') } }"
+						class="font-medium text-[#b4430b] underline underline-offset-2"
+					>
 						{{ __("Add the check-out") }}
-					</span>
-				</router-link>
+					</router-link>
+				</span>
 			</div>
-			<Button
-				class="mt-4 mb-1 drop-shadow-sm py-5 text-base"
-				id="open-checkin-modal"
-				:loading="!loaded"
-				:disabled="!loaded"
-				@click="handleEmployeeCheckin"
-			>
-				<template #prefix>
-					<FeatherIcon
-						v-if="loaded"
-						:name="nextAction.action === 'IN' ? 'arrow-right-circle' : 'arrow-left-circle'"
-						class="w-4"
-					/>
-				</template>
-				{{ loaded ? nextAction.label : "" }}
-			</Button>
-		</template>
-
-		<div v-else class="font-medium text-sm text-gray-500 mt-1.5">
-			{{ dayjs().format("ddd, D MMMM, YYYY") }}
 		</div>
 	</div>
 
@@ -160,6 +162,15 @@ const lastLogType = computed(() => {
 const forgotCheckout = computed(() => {
 	if (lastLog.value?.log_type !== "IN") return false
 	return now.value.diff(dayjs(lastLog.value.time), "hour", true) >= OPEN_SHIFT_HOURS
+})
+
+// Greets by the time of day, without an emoji.
+const greeting = computed(() => {
+	const hour = now.value.hour()
+	const name = employee?.data?.first_name || ""
+	if (hour < 12) return __("Good morning, {0}", [name])
+	if (hour < 18) return __("Good afternoon, {0}", [name])
+	return __("Good evening, {0}", [name])
 })
 
 const checkedIn = computed(() => lastLog.value?.log_type === "IN" && !forgotCheckout.value)
