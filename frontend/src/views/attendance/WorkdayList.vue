@@ -1,200 +1,201 @@
 <template>
 	<ion-page>
-		<ion-header class="ion-no-border app-shell-header">
-			<div class="w-full app-shell">
-				<div class="flex flex-row bg-white shadow-sm py-4 px-3 items-center justify-between border-b">
-					<div class="flex flex-row items-center">
-						<Button variant="ghost" class="!px-1 mr-1 hover:bg-white" @click="router.back()">
-							<FeatherIcon name="chevron-left" class="h-5 w-5" />
-						</Button>
-						<h2 class="text-xl font-semibold text-gray-900">{{ __("Workdays") }}</h2>
-					</div>
-					<div class="flex flex-row items-center gap-2">
-						<Button variant="ghost" class="!px-2" @click="shiftMonth(-1)">
-							<FeatherIcon name="chevron-left" class="h-5 w-5" />
-						</Button>
-						<button
-							type="button"
-							class="text-sm font-medium text-gray-800 min-w-28 text-center"
-							:title="__('Back to this month')"
-							@click="cursor = dayjs().startOf('month')"
-						>
-							{{ monthLabel }}
-						</button>
-						<Button variant="ghost" class="!px-2" :disabled="isLastMonth" @click="shiftMonth(1)">
-							<FeatherIcon name="chevron-right" class="h-5 w-5" />
-						</Button>
-					</div>
-				</div>
-			</div>
-		</ion-header>
 		<ion-content class="app-shell-content">
-			<div class="flex flex-col min-h-full w-full app-shell p-4 gap-4">
-				<div class="flex flex-wrap items-center justify-between gap-3">
-					<div
-						v-if="workdays.data?.missing_days"
-						class="rounded-xl bg-orange-50 text-orange-800 text-sm px-3 py-2"
-					>
-						{{
-							workdays.data.missing_days === 1
-								? __("1 working day has no check-in or leave")
-								: __("{0} working days have no check-in or leave", [workdays.data.missing_days])
-						}}
-					</div>
-					<div v-else />
-					<Button variant="solid" @click="planRequest">
-						<template #prefix>
-							<FeatherIcon name="plus" class="h-4 w-4" />
-						</template>
-						{{ __("Plan leave or home office") }}
-					</Button>
-				</div>
+			<div class="hr-page flex min-h-full w-full flex-col">
+				<div class="hr-wash" aria-hidden="true"><span></span><span></span><span></span></div>
+				<div
+					class="hr-wrap mx-auto grid w-full max-w-[87.5rem] flex-1 grid-cols-1 content-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 lg:px-8"
+				>
+					<div class="flex min-w-0 flex-col gap-5">
+						<div class="flex flex-col gap-1">
+							<nav class="hr-crumb" :aria-label="__('Breadcrumb')">
+								<router-link :to="{ name: 'Home' }">{{ __("Home") }}</router-link>
+								<span aria-hidden="true">/</span>
+								<span aria-current="page">{{ __("Workdays") }}</span>
+							</nav>
+							<h1 class="hr-h1">{{ __("Workdays") }}</h1>
+						</div>
 
-				<div class="flex flex-col gap-2 sm:hidden select-none">
-					<button
-						v-for="day in monthDays"
-						:key="day.date"
-						type="button"
-						class="flex items-center justify-between gap-3 rounded-xl px-4 py-3 text-left border"
-						:class="[cellClass(day), inRange(day.date) ? 'ring-2 ring-gray-900 ring-offset-2' : '']"
-						@pointerdown="startDrag(day, $event)"
-						@pointerenter="dragRange(day)"
-						@click="tapDay(day)"
-						@dblclick.stop="openDay(day)"
-					>
-						<div class="flex items-center gap-3">
-							<FeatherIcon v-if="cellIcon(day)" :name="cellIcon(day)" class="h-4 w-4 shrink-0" />
-							<div>
-								<div class="text-base font-medium flex items-center gap-2">
-									{{ dayjs(day.date).format("ddd, D MMM") }}
-									<span
-										v-if="isToday(day)"
-										class="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-white"
+						<section class="hr-panel flex flex-col gap-5 px-4 pb-5 pt-4 sm:px-5">
+							<div class="flex flex-wrap items-center justify-between gap-3">
+								<div class="flex items-center gap-1">
+									<span class="hr-month min-w-[150px] sm:min-w-[168px]">{{ monthLabel }}</span>
+									<button type="button" class="hr-icon-btn" :aria-label="__('Previous month')" @click="shiftMonth(-1)">
+										<FeatherIcon name="chevron-left" class="h-[18px] w-[18px]" />
+									</button>
+									<button
+										type="button"
+										class="hr-icon-btn disabled:opacity-40"
+										:aria-label="__('Next month')"
+										:disabled="isLastMonth"
+										@click="shiftMonth(1)"
 									>
+										<FeatherIcon name="chevron-right" class="h-[18px] w-[18px]" />
+									</button>
+									<button type="button" class="hr-btn ml-1" @click="cursor = dayjs().startOf('month')">
 										{{ __("Today") }}
+									</button>
+								</div>
+								<button type="button" class="hr-btn hr-btn-primary" @click="planRequest">
+									{{ __("Plan time off") }}
+								</button>
+							</div>
+
+							<div v-if="workdays.loading && !workdays.data" class="hr-muted py-10 text-center text-sm">
+								{{ __("Loading") }}
+							</div>
+							<template v-else>
+								<div class="flex select-none flex-col gap-1.5 sm:hidden">
+									<button
+										v-for="day in dayCells"
+										:key="day.date"
+										type="button"
+										class="wd-list-day"
+										:class="[day.classes, inRange(day.date) && 'is-picked']"
+										@click="tapDay(day)"
+										@dblclick.stop="openDay(day)"
+									>
+										<span class="flex min-w-0 items-center gap-3">
+											<span class="wd-num" :class="day.isToday && 'is-today'">{{ day.number }}</span>
+											<span class="min-w-0">
+												<span class="block text-sm">{{ day.weekdayLong }}</span>
+												<span v-if="day.label" class="wd-label hr-muted block" :class="day.pending && 'is-pending'">
+													{{ day.label }}
+												</span>
+											</span>
+										</span>
+										<span class="flex shrink-0 items-center gap-2">
+											<span v-if="day.hoursText" class="wd-hours">{{ day.hoursText }}</span>
+											<span v-if="day.tile" class="wd-tile" :class="day.tile">
+												<FeatherIcon :name="day.icon" class="h-3.5 w-3.5" />
+											</span>
+										</span>
+									</button>
+								</div>
+
+								<div class="hidden select-none sm:block">
+									<div class="grid grid-cols-7 pb-2">
+										<span
+											v-for="(label, index) in weekdayLabels"
+											:key="label"
+											class="pl-2.5 text-[13px] leading-[18px]"
+											:class="index > 4 ? 'text-[#9a9a9a]' : 'hr-muted'"
+										>
+											{{ label }}
+										</span>
+									</div>
+									<div class="wd-grid">
+										<template v-for="(day, index) in cells" :key="day?.date || `blank-${index}`">
+											<span v-if="!day" class="wd-blank"></span>
+											<button
+												v-else
+												type="button"
+												class="wd-day"
+												:class="[day.classes, inRange(day.date) && 'is-picked']"
+												:title="day.title"
+												@pointerdown="startDrag(day, $event)"
+												@pointerenter="dragRange(day)"
+												@click="tapDay(day)"
+												@dblclick.stop="openDay(day)"
+											>
+												<span class="flex w-full items-center justify-between">
+													<span class="wd-num" :class="day.isToday && 'is-today'">{{ day.number }}</span>
+													<span v-if="day.tile" class="wd-tile" :class="day.tile">
+														<FeatherIcon :name="day.icon" class="h-3.5 w-3.5" />
+													</span>
+												</span>
+												<span v-if="day.hoursText && !day.label" class="wd-hours">{{ day.hoursText }}</span>
+												<span v-if="day.label" class="wd-label" :class="day.pending && 'is-pending'">{{ day.label }}</span>
+												<span v-if="day.meter" class="wd-meter" :class="day.kind === 'missing' && 'is-warn'">
+													<span :style="{ width: day.meter }"></span>
+												</span>
+											</button>
+										</template>
+									</div>
+								</div>
+							</template>
+
+							<div class="flex flex-wrap items-center justify-between gap-3">
+								<div class="hr-legend">
+									<span v-for="item in legend" :key="item.label">
+										<span class="hr-swatch" :class="item.tile"></span>
+										{{ item.label }}
 									</span>
 								</div>
-								<div class="text-xs mt-0.5 opacity-80">{{ cellLabel(day) }}</div>
-							</div>
-						</div>
-						<div v-if="day.actual_working_hours" class="text-sm font-semibold">
-							{{ Number(day.actual_working_hours).toFixed(2) }} h
-						</div>
-					</button>
-				</div>
-
-				<div class="hidden sm:block bg-white rounded-2xl p-3 sm:p-5 select-none">
-					<div class="grid grid-cols-7 gap-1 sm:gap-2 mb-2">
-						<div
-							v-for="label in weekdayLabels"
-							:key="label"
-							class="text-center text-[11px] sm:text-xs font-medium text-gray-500 py-1"
-						>
-							{{ label }}
-						</div>
-					</div>
-					<div v-if="workdays.loading && !workdays.data" class="text-sm text-gray-500 py-8 text-center">
-						{{ __("Loading") }}
-					</div>
-					<div v-else class="grid grid-cols-7 gap-1 sm:gap-2">
-						<div v-for="(cell, index) in cells" :key="cell?.date || `blank-${index}`">
-							<button
-								v-if="cell"
-								type="button"
-								class="w-full min-h-14 sm:min-h-20 rounded-xl px-1 py-1.5 flex flex-col items-center justify-center text-center gap-1"
-								:class="[cellClass(cell), inRange(cell.date) ? 'ring-2 ring-gray-900 ring-offset-2 z-10' : '']"
-								@pointerdown="startDrag(cell, $event)"
-								@pointerenter="dragRange(cell)"
-								@click="tapDay(cell)"
-								@dblclick.stop="openDay(cell)"
-							>
-								<span
-									class="text-sm sm:text-base font-semibold leading-none"
-									:class="
-										isToday(cell)
-											? 'inline-flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-blue-600 text-white ring-2 ring-white'
-											: ''
-									"
-								>
-									{{ dayjs(cell.date).date() }}
+								<span class="hr-muted text-[13px]">
+									{{ __("Click a first and a last day to plan time off. Double-click a day to fix check-ins.") }}
 								</span>
-								<FeatherIcon v-if="cellIcon(cell)" :name="cellIcon(cell)" class="h-3.5 w-3.5" />
-								<span class="text-[10px] sm:text-xs leading-tight">
-									{{ cellLabel(cell) }}
-								</span>
-							</button>
-						</div>
-					</div>
-				</div>
-
-				<div class="flex flex-wrap gap-x-4 gap-y-2 px-1 text-xs text-gray-600">
-					<span v-for="item in legend" :key="item.label" class="inline-flex items-center gap-1.5">
-						<span class="h-3.5 w-3.5 rounded" :class="item.tone" />
-						{{ item.label }}
-					</span>
-				</div>
-					<p class="px-1 text-xs text-gray-500">
-					{{
-						__(
-							"Tap a day, then the last day (or drag with the mouse) to plan Vacation, Sick or Home office. Double-click a day to open it and fix check-ins."
-						)
-					}}
-				</p>
-
-				<div v-if="attentionDays.length" class="flex flex-col gap-2">
-					<div class="text-sm font-medium text-gray-500">{{ __("To resolve") }}</div>
-					<button
-						v-for="day in attentionDays"
-						:key="day.date"
-						type="button"
-						class="flex items-center justify-between gap-3 bg-white rounded-xl px-4 py-3 text-left border border-orange-200"
-						@click="openDay(day)"
-					>
-						<div>
-							<div class="text-base font-medium text-gray-900">
-								{{ dayjs(day.date).format("ddd, D MMM") }}
 							</div>
-							<div class="text-xs text-orange-700 mt-0.5">{{ __(day.status) }}</div>
-						</div>
-						<FeatherIcon name="chevron-right" class="h-4 w-4 text-gray-400" />
-					</button>
-				</div>
+						</section>
+					</div>
 
-				<div v-if="range" class="sticky bottom-4 z-30">
-					<div class="mx-auto max-w-2xl bg-gray-900 text-white rounded-2xl shadow-xl p-4 flex flex-col gap-3">
-						<div class="flex items-start justify-between gap-3">
+					<aside class="hr-card flex flex-col gap-7 self-start p-6 lg:mt-[82px]">
+						<div class="flex flex-col gap-4">
+							<h2 class="hr-h2">{{ totals.title }}</h2>
 							<div>
-								<div class="text-base font-semibold">{{ rangeTitle }}</div>
-								<div class="text-xs text-gray-300 mt-0.5">{{ rangeHint }}</div>
+								<div class="hr-label">{{ __("Worked") }}</div>
+								<div class="flex items-baseline gap-2">
+									<span class="hr-fig">{{ formatHours(totals.worked) }}</span>
+									<span class="hr-muted text-sm">{{ __("of {0}", [formatHours(totals.target)]) }}</span>
+								</div>
+								<div class="hr-bar mt-2" role="progressbar" :aria-valuenow="totals.percent" aria-valuemin="0" aria-valuemax="100">
+									<span :style="{ width: `${totals.percent}%` }"></span>
+								</div>
 							</div>
-							<button type="button" class="p-1 text-gray-300 hover:text-white" @click="clearRange">
-								<FeatherIcon name="x" class="h-5 w-5" />
+							<div class="grid grid-cols-2 gap-4">
+								<div>
+									<div class="hr-label">{{ __("This month") }}</div>
+									<div class="hr-fig !text-xl" :class="totals.balance < 0 && 'hr-warn'">{{ formatBalance(totals.balance) }}</div>
+								</div>
+								<div v-if="summary.data?.overtime_enabled">
+									<div class="hr-label">{{ __("Overtime balance") }}</div>
+									<div class="hr-fig !text-xl" :class="summary.data.overtime_balance < 0 && 'hr-warn'">
+										{{ formatBalance(summary.data.overtime_balance) }}
+									</div>
+								</div>
+							</div>
+							<div v-if="vacationLeft !== null" class="hr-muted flex items-center gap-1.5 text-sm">
+								<FeatherIcon name="sun" class="h-3.5 w-3.5 text-[#ca8a04]" aria-hidden="true" />
+								{{ __("{0} vacation days left this year", [vacationLeft]) }}
+							</div>
+						</div>
+
+						<div v-if="attentionDays.length" class="flex flex-col">
+							<h2 class="hr-h2 mb-1">
+								{{ __("To resolve") }} <span class="hr-warn">{{ attentionDays.length }}</span>
+							</h2>
+							<p class="hr-muted m-0 mb-3 text-sm">{{ __("Working days with no check-in or leave.") }}</p>
+							<button v-for="day in attentionDays" :key="day.date" type="button" class="wd-fix" @click="openDay(day)">
+								<span class="flex grow flex-col">
+									<span class="text-[15px] font-medium leading-5">{{ dayjs(day.date).format("ddd D MMM") }}</span>
+									<span class="hr-warn text-[13px] leading-[18px]">{{ __(dayLook(day).label) }}</span>
+								</span>
+								<span class="text-sm font-medium text-[#1b7aad]">{{ __("Fix") }}</span>
 							</button>
 						</div>
-						<div class="grid grid-cols-3 gap-2">
-							<button
-								v-for="option in planOptions"
-								:key="option.kind"
-								type="button"
-								class="flex flex-col items-center gap-1 rounded-xl bg-white/10 hover:bg-white/20 px-2 py-2.5 text-sm font-medium"
-								@click="plan(option.kind)"
-							>
-								<FeatherIcon :name="option.icon" class="h-4 w-4" />
-								{{ option.label }}
-							</button>
-						</div>
-						<button
-							v-if="rangeIsSingleDay"
-							type="button"
-							class="text-xs text-gray-300 underline self-start"
-							@click="openDay({ date: range.start })"
-						>
-							{{ __("Open this day") }}
+					</aside>
+				</div>
+
+				<div v-if="range" class="sticky bottom-4 z-30 mt-auto flex justify-center px-4 pb-4">
+					<div class="hr-actionbar max-w-full" role="region" :aria-label="__('Plan time off')">
+						<span class="mr-1 font-medium">{{ rangeTitle }}</span>
+						<span class="hr-actionbar-hint mr-2">{{ rangeHint }}</span>
+						<button v-for="option in planOptions" :key="option.kind" type="button" @click="plan(option.kind)">
+							<FeatherIcon :name="option.icon" class="h-4 w-4" />
+							{{ option.label }}
 						</button>
+						<button v-if="rangeIsSingleDay" type="button" @click="openDay({ date: range.start })">
+							{{ __("Fix check-ins") }}
+						</button>
+						<button type="button" class="hr-actionbar-quiet" @click="clearRange">{{ __("Cancel") }}</button>
 					</div>
 				</div>
 			</div>
 		</ion-content>
+
+		<ion-footer class="ion-no-border">
+			<AppTabBar active="attendance" />
+		</ion-footer>
 
 		<RequestSheet
 			:open="sheetOpen"
@@ -210,11 +211,14 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import { IonPage, IonHeader, IonContent, onIonViewWillEnter } from "@ionic/vue"
+import { IonPage, IonContent, IonFooter, onIonViewWillEnter } from "@ionic/vue"
 import { createResource, FeatherIcon, toast } from "frappe-ui"
 
 import RequestSheet from "@/components/RequestSheet.vue"
-import { PENDING_BORDER, REQUEST_STYLES, requestClass, requestOnDay } from "@/utils/dayKinds"
+import AppTabBar from "@/components/AppTabBar.vue"
+import { dayLook } from "@/utils/dayKinds"
+import { formatBalance, formatHours } from "@/utils/hours"
+import { leaveBalance, vacationDaysLeft } from "@/data/leaves"
 
 const __ = inject("$translate")
 const dayjs = inject("$dayjs")
@@ -240,36 +244,109 @@ const monthLabel = computed(() => cursor.value.format("MMMM YYYY"))
 const isLastMonth = computed(() =>
 	cursor.value.isSame(dayjs().add(MONTHS_AHEAD, "month"), "month")
 )
-const weekdayLabels = [1, 2, 3, 4, 5, 6, 0].map((day) => dayjs().day(day).format("dd"))
+const weekdayLabels = [1, 2, 3, 4, 5, 6, 0].map((day) => dayjs().day(day).format("ddd"))
 
 const legend = computed(() => [
-	{ label: __("Today"), tone: "bg-blue-600" },
-	{ label: __("Worked"), tone: "bg-green-100" },
-	{ label: __("Home office"), tone: REQUEST_STYLES.home.solid },
-	{ label: __("Vacation"), tone: REQUEST_STYLES.leave.solid },
-	{ label: __("Sick"), tone: REQUEST_STYLES.sick.solid },
-	{ label: __("Waiting for approval"), tone: `bg-white ${PENDING_BORDER} border-gray-400` },
-	{ label: __("Missing"), tone: "bg-orange-100" },
-	{ label: __("Holiday"), tone: "bg-gray-200" },
+	{ label: __("Hours worked"), tile: "is-hours" },
+	{ label: __("Needs fixing"), tile: "is-missing" },
+	{ label: __("Vacation"), tile: "k-leave" },
+	{ label: __("Waiting for approval"), tile: "k-leave is-pending" },
+	{ label: __("Sick"), tile: "k-sick" },
+	{ label: __("Home office"), tile: "k-home" },
+	{ label: __("Public holiday"), tile: "k-holiday" },
 ])
+
+const ICONS = { leave: "sun", sick: "thermometer", home: "home", holiday: "calendar" }
+
+const summary = createResource({
+	url: "hr_addon.api.employee_app.get_my_hours_summary",
+	auto: true,
+})
+
+const vacationLeft = computed(() => vacationDaysLeft(leaveBalance.data))
 
 const workdays = createResource({
 	url: "hr_addon.api.employee_app.get_my_workdays",
 })
 
+// One view model per day of the month, with null for the blanks before day 1.
 const cells = computed(() => {
 	const start = cursor.value.startOf("month")
 	const pad = (start.day() + 6) % 7
 	const byDate = Object.fromEntries((workdays.data?.days || []).map((day) => [day.date, day]))
 	const blanks = Array.from({ length: pad }, () => null)
 	const days = Array.from({ length: start.daysInMonth() }, (_, index) => {
-		const date = start.date(index + 1).format("YYYY-MM-DD")
-		return byDate[date] || { date, status: "Off", needs_attention: false }
+		const date = start.date(index + 1)
+		const key = date.format("YYYY-MM-DD")
+		return dayCell(byDate[key] || { date: key, status: "Off", needs_attention: false }, date)
 	})
-	return [...blanks, ...days]
+	const trailing = Array.from({ length: (7 - ((pad + days.length) % 7)) % 7 }, () => null)
+	return [...blanks, ...days, ...trailing]
 })
 
-const monthDays = computed(() => cells.value.filter(Boolean))
+const dayCells = computed(() => cells.value.filter(Boolean))
+
+function dayCell(day, date) {
+	const look = dayLook(day)
+	const isToday = date.isSame(dayjs(), "day")
+	const hours = look.hours
+	const target = Number(day.target_hours || 0)
+	let label = look.label ? __(look.label) : ""
+	if (look.pending) label = __("{0}, waiting", [label])
+	if (label && hours && look.kind !== "missing") label = `${label} · ${hours.toFixed(2)} h`
+	let hoursText = hours && !label ? `${hours.toFixed(2)} h` : ""
+	if (isToday && hoursText) hoursText = __("{0} so far", [hoursText])
+	return {
+		...day,
+		kind: look.kind,
+		pending: look.pending,
+		number: date.date(),
+		weekdayLong: date.format("dddd"),
+		isToday,
+		label,
+		hoursText,
+		tile: ICONS[look.kind] ? [`k-${look.kind}`, look.pending && "is-pending"] : null,
+		icon: ICONS[look.kind],
+		meter: hours && (target || 8) ? `${Math.min(100, (hours / (target || 8)) * 100)}%` : "",
+		title: `${date.format("ddd, D MMM")}${label || hoursText ? ` · ${label || hoursText}` : ""}`,
+		classes: [
+			look.kind === "off" && "is-off",
+			look.kind === "holiday" && "is-holiday",
+			look.kind === "missing" && "is-missing",
+			date.isAfter(dayjs(), "day") && "is-future",
+		],
+	}
+}
+
+// The sidebar: this month from the hours summary, other months from their days.
+const totals = computed(() => {
+	const isThisMonth = cursor.value.isSame(dayjs(), "month")
+	const name = cursor.value.format("MMMM")
+	if (isThisMonth && summary.data) {
+		const worked = Number(summary.data.month_actual || 0)
+		const target = Number(summary.data.month_target || 0)
+		return {
+			title: __("{0} so far", [name]),
+			worked,
+			target,
+			balance: Number(summary.data.month_balance ?? worked - target),
+			percent: target ? Math.min(100, Math.round((worked / target) * 100)) : 0,
+		}
+	}
+	const days = workdays.data?.days || []
+	const today = dayjs().format("YYYY-MM-DD")
+	const worked = days.reduce((sum, day) => sum + Number(day.actual_working_hours || 0), 0)
+	const past = days.filter((day) => day.date < today)
+	const target = (past.length ? past : days).reduce((sum, day) => sum + Number(day.target_hours || 0), 0)
+	return {
+		title: name,
+		worked,
+		target,
+		balance: past.length ? worked - target : 0,
+		percent: target ? Math.min(100, Math.round((worked / target) * 100)) : 0,
+	}
+})
+
 
 const attentionDays = computed(() =>
 	(workdays.data?.days || []).filter((day) => day.needs_attention)
@@ -309,7 +386,7 @@ const rangeIsSingleDay = computed(() => range.value && range.value.start === ran
 
 const rangeDays = computed(() => {
 	if (!range.value) return []
-	return monthDays.value.filter((day) => day.date >= range.value.start && day.date <= range.value.end)
+	return dayCells.value.filter((day) => day.date >= range.value.start && day.date <= range.value.end)
 })
 
 const rangeTitle = computed(() => {
@@ -404,54 +481,6 @@ function onRequestSaved(request) {
 	const month = dayjs(request?.from_date).startOf("month")
 	if (month.isValid() && !month.isSame(cursor.value, "month")) cursor.value = month
 	else load()
-}
-
-function isToday(day) {
-	return dayjs(day.date).isSame(dayjs(), "day")
-}
-
-function cellClass(day) {
-	const request = requestOnDay(day)
-	if (request) return requestClass(request.kind, request.pending)
-	const tone = {
-		Present: "bg-green-100 text-green-900 border border-green-300",
-		"Half Day": "bg-green-50 text-green-800 border border-green-300",
-		Missing: "bg-orange-100 text-orange-900 border border-orange-300",
-		"Missing Checkin": "bg-orange-100 text-orange-900 border border-orange-300",
-		Absent: "bg-orange-100 text-orange-900 border border-orange-300",
-		Holiday: "bg-gray-200 text-gray-700 border border-gray-400",
-		Open: "bg-gray-100 text-gray-900 border border-gray-400",
-		Off: "bg-gray-50 text-gray-600 border border-dashed border-gray-400",
-		"Not Workday": "bg-gray-50 text-gray-600 border border-dashed border-gray-400",
-	}[day.status] || "bg-gray-100 text-gray-900 border border-gray-400"
-	return tone
-}
-
-function cellIcon(day) {
-	const request = requestOnDay(day)
-	return request ? REQUEST_STYLES[request.kind].icon : null
-}
-
-function cellLabel(day) {
-	const request = requestOnDay(day)
-	if (request) {
-		const name = { leave: __("Vacation"), sick: __("Sick"), home: __("Home office") }[request.kind]
-		const hours = Number(day.actual_working_hours || 0)
-		const detail = request.pending ? __("waiting") : hours ? `${hours.toFixed(1)} h` : request.halfDay ? "½" : ""
-		return detail ? `${name} · ${detail}` : name
-	}
-	if (day.status === "Present" || day.status === "Half Day") {
-		return `${Number(day.actual_working_hours || 0).toFixed(1)} h`
-	}
-	if (day.status === "Missing") return __("Missing")
-	if (day.status === "Missing Checkin") return __("Open")
-	if (day.status === "Holiday") return __("Holiday")
-	if (day.status === "Open" && dayjs(day.date).isSame(dayjs(), "day")) return __("Today")
-	if (day.status === "Absent") return __("Absent")
-	if (day.status === "Off" || day.status === "Not Workday") {
-		return day.schedule === "free" ? __("Free") : ""
-	}
-	return ""
 }
 
 watch(cursor, () => {

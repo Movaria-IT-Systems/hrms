@@ -1,13 +1,37 @@
 <template>
 	<BaseLayout>
 		<template #body>
-			<div class="grid grid-cols-1 lg:grid-cols-2 lg:items-start my-7 p-4 lg:px-8 gap-7 lg:gap-x-10">
-				<div class="flex flex-col items-center gap-7 min-w-0">
-					<CheckInPanel ref="checkinPanel" @changed="refreshHours" />
-					<HoursSummary ref="hours" />
-				</div>
-				<div class="flex flex-col items-center gap-7 min-w-0">
-					<QuickLinks :items="quickLinks" :title="__('Quick Links')" />
+			<div class="hr-page">
+				<div class="hr-wash" aria-hidden="true"><span></span><span></span><span></span></div>
+				<div
+					class="hr-wrap mx-auto grid w-full max-w-[75rem] grid-cols-1 items-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-12 lg:px-6 lg:py-8"
+				>
+					<section class="hr-card flex min-w-0 flex-col gap-9 p-5 sm:p-8" :aria-label="__('Your day')">
+						<CheckInPanel ref="checkinPanel" @changed="refreshHours">
+							<template #today>
+								<div class="hr-label">{{ __("Today") }}</div>
+								<div class="flex items-baseline gap-2.5">
+									<span class="hr-big">{{ Number(summary.data?.today_actual || 0).toFixed(2) }}</span>
+									<span class="hr-muted text-lg">{{ __("of {0}", [formatHours(summary.data?.today_target)]) }}</span>
+								</div>
+							</template>
+							<template #bar>
+								<div
+									class="hr-bar"
+									role="progressbar"
+									:aria-valuenow="todayPercent"
+									aria-valuemin="0"
+									aria-valuemax="100"
+									:aria-label="__('Today')"
+								>
+									<span :style="{ width: `${todayPercent}%` }"></span>
+								</div>
+							</template>
+						</CheckInPanel>
+						<HoursSummary :summary="summary.data" />
+						<WeekStrip ref="week" />
+					</section>
+					<QuickLinks :groups="quickLinkGroups" :title="__('Quick Links')" />
 				</div>
 			</div>
 		</template>
@@ -21,6 +45,8 @@ import { createResource } from "frappe-ui"
 
 import CheckInPanel from "@/components/CheckInPanel.vue"
 import HoursSummary from "@/components/HoursSummary.vue"
+import WeekStrip from "@/components/WeekStrip.vue"
+import { formatHours } from "@/utils/hours"
 import QuickLinks from "@/components/QuickLinks.vue"
 import BaseLayout from "@/components/BaseLayout.vue"
 import AttendanceIcon from "@/components/icons/AttendanceIcon.vue"
@@ -37,7 +63,7 @@ import GuideIcon from "@/components/icons/GuideIcon.vue"
 import { typeBadges } from "@/utils/dayKinds"
 
 const __ = inject("$translate")
-const hours = ref(null)
+const week = ref(null)
 const checkinPanel = ref(null)
 let refreshTimer = null
 
@@ -51,8 +77,20 @@ const myRequests = createResource({
 	auto: true,
 })
 
+const summary = createResource({
+	url: "hr_addon.api.employee_app.get_my_hours_summary",
+	auto: true,
+})
+
+const todayPercent = computed(() => {
+	const target = Number(summary.data?.today_target || 0)
+	if (!target) return 0
+	return Math.min(100, Math.round((Number(summary.data?.today_actual || 0) / target) * 100))
+})
+
 function refreshHours() {
-	hours.value?.reload()
+	summary.reload()
+	week.value?.reload()
 	pendingApprovals.reload()
 	myRequests.reload()
 }
@@ -159,4 +197,26 @@ const quickLinks = computed(() => [
 		route: "GuideView",
 	},
 ])
+
+const GROUPS = [
+	{ title: "Overview", routes: ["MyRequestsView", "ApprovalsView", "TeamCalendarView", "InsightsView", "ProjectHoursView"] },
+	{
+		title: "Requests",
+		routes: [
+			"LeaveApplicationFormView",
+			"AttendanceRequestFormView",
+			"ShiftRequestFormView",
+			"ExpenseClaimFormView",
+			"EmployeeAdvanceFormView",
+		],
+	},
+	{ title: "More", routes: ["SalarySlipsDashboard", "OrganigramView", "GuideView"] },
+]
+
+const quickLinkGroups = computed(() =>
+	GROUPS.map((group) => ({
+		title: __(group.title),
+		items: quickLinks.value.filter((link) => group.routes.includes(link.route)),
+	}))
+)
 </script>
