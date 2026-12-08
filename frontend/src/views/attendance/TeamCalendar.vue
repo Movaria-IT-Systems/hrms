@@ -16,16 +16,8 @@
 					<section class="hr-panel flex flex-col gap-5 px-4 pb-5 pt-4 sm:px-5">
 						<div class="flex flex-wrap items-center justify-between gap-3">
 							<div class="flex items-center gap-1">
-								<div class="hr-monthpick" role="group" :aria-label="__('Month')">
-									<button type="button" :aria-label="__('Previous month')" @click="shiftMonth(-1)">
-										<FeatherIcon name="chevron-left" class="h-[18px] w-[18px]" />
-									</button>
-									<span class="hr-monthpick-label" aria-live="polite">{{ monthLabel }}</span>
-									<button type="button" :aria-label="__('Next month')" @click="shiftMonth(1)">
-										<FeatherIcon name="chevron-right" class="h-[18px] w-[18px]" />
-									</button>
-								</div>
-								<button type="button" class="hr-btn ml-2" @click="goToday">{{ __("Today") }}</button>
+								<MonthPicker v-model="cursor" />
+								<button type="button" class="hr-btn hr-btn-today ml-2" :disabled="!todayDoesSomething" @click="goToday">{{ __("Today") }}</button>
 							</div>
 							<div class="flex flex-wrap items-center gap-1">
 								<button
@@ -47,6 +39,7 @@
 									<span class="font-semibold text-[#1b7aad]">{{ absentToday.length }}</span>
 								</button>
 								<button type="button" class="hr-btn hr-btn-primary ml-2" @click="planTimeOff">
+									<FeatherIcon name="plus" class="h-[17px] w-[17px]" />
 									{{ __("Plan time off") }}
 								</button>
 							</div>
@@ -235,6 +228,7 @@ import { createResource, FeatherIcon, toast } from "frappe-ui"
 
 import RequestSheet from "@/components/RequestSheet.vue"
 import AppTabBar from "@/components/AppTabBar.vue"
+import MonthPicker from "@/components/MonthPicker.vue"
 import { leaveBalance, vacationDaysLeft } from "@/data/leaves"
 
 const __ = inject("$translate")
@@ -281,7 +275,10 @@ const monthLabel = computed(() => cursor.value.format("MMMM YYYY"))
 const team = createResource({
 	url: "hr_addon.api.team_calendar.get_team_calendar",
 	onSuccess() {
-		nextTick(scrollToToday)
+		nextTick(() => {
+			scrollToToday()
+			measureTable()
+		})
 	},
 })
 
@@ -386,16 +383,21 @@ function load() {
 	})
 }
 
-function shiftMonth(offset) {
-	cursor.value = cursor.value.add(offset, "month")
-}
-
 function scrollToToday() {
 	const container = scroller.value
 	const column = container?.querySelector("[data-today]")
 	if (!container || !column) return
 	container.scrollLeft = Math.max(0, column.offsetLeft - container.clientWidth / 2)
 }
+
+// "Today" does something when another month is shown, or when the table is wider
+// than the screen and can scroll back to today. Otherwise it is disabled.
+const tableScrolls = ref(false)
+function measureTable() {
+	const container = scroller.value
+	tableScrolls.value = !!container && container.scrollWidth > container.clientWidth + 1
+}
+const todayDoesSomething = computed(() => !cursor.value.isSame(dayjs(), "month") || tableScrolls.value)
 
 function tileClass(member, cell, date) {
 	const kind = KINDS[cell.kind]
@@ -541,8 +543,14 @@ function openMyDay(date) {
 	router.push({ name: "WorkdayDayView", params: { date } })
 }
 
-onMounted(() => window.addEventListener("pointerup", stopDrag))
-onBeforeUnmount(() => window.removeEventListener("pointerup", stopDrag))
+onMounted(() => {
+	window.addEventListener("pointerup", stopDrag)
+	window.addEventListener("resize", measureTable)
+})
+onBeforeUnmount(() => {
+	window.removeEventListener("pointerup", stopDrag)
+	window.removeEventListener("resize", measureTable)
+})
 
 watch([cursor, department], () => {
 	clearRange()

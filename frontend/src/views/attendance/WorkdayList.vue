@@ -19,20 +19,18 @@
 						<section class="hr-panel flex flex-col gap-5 px-4 pb-5 pt-4 sm:px-5">
 							<div class="flex flex-wrap items-center justify-between gap-3">
 								<div class="flex items-center gap-1">
-									<div class="hr-monthpick" role="group" :aria-label="__('Month')">
-										<button type="button" :aria-label="__('Previous month')" @click="shiftMonth(-1)">
-											<FeatherIcon name="chevron-left" class="h-[18px] w-[18px]" />
-										</button>
-										<span class="hr-monthpick-label" aria-live="polite">{{ monthLabel }}</span>
-										<button type="button" :aria-label="__('Next month')" :disabled="isLastMonth" @click="shiftMonth(1)">
-											<FeatherIcon name="chevron-right" class="h-[18px] w-[18px]" />
-										</button>
-									</div>
-									<button type="button" class="hr-btn ml-2" @click="cursor = dayjs().startOf('month')">
+									<MonthPicker v-model="cursor" :max="lastMonth" />
+									<button
+										type="button"
+										class="hr-btn hr-btn-today ml-2"
+										:disabled="cursor.isSame(dayjs(), 'month')"
+										@click="cursor = dayjs().startOf('month')"
+									>
 										{{ __("Today") }}
 									</button>
 								</div>
 								<button type="button" class="hr-btn hr-btn-primary" @click="planRequest">
+									<FeatherIcon name="plus" class="h-[17px] w-[17px]" />
 									{{ __("Plan time off") }}
 								</button>
 							</div>
@@ -212,6 +210,7 @@ import { createResource, FeatherIcon, toast } from "frappe-ui"
 
 import RequestSheet from "@/components/RequestSheet.vue"
 import AppTabBar from "@/components/AppTabBar.vue"
+import MonthPicker from "@/components/MonthPicker.vue"
 import { dayLook } from "@/utils/dayKinds"
 import { formatBalance, formatHours } from "@/utils/hours"
 import { leaveBalance, vacationDaysLeft } from "@/data/leaves"
@@ -237,9 +236,7 @@ const planOptions = computed(() => [
 ])
 
 const monthLabel = computed(() => cursor.value.format("MMMM YYYY"))
-const isLastMonth = computed(() =>
-	cursor.value.isSame(dayjs().add(MONTHS_AHEAD, "month"), "month")
-)
+const lastMonth = computed(() => dayjs().add(MONTHS_AHEAD, "month").startOf("month"))
 const weekdayLabels = [1, 2, 3, 4, 5, 6, 0].map((day) => dayjs().day(day).format("ddd"))
 
 const legend = computed(() => [
@@ -359,12 +356,6 @@ function load() {
 		year: cursor.value.year(),
 		month: cursor.value.month() + 1,
 	})
-}
-
-function shiftMonth(offset) {
-	const next = cursor.value.add(offset, "month")
-	if (next.isAfter(dayjs().add(MONTHS_AHEAD, "month"), "month")) return
-	cursor.value = next
 }
 
 function openDay(day) {

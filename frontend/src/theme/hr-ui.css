@@ -71,6 +71,8 @@
 .hr-btn[aria-pressed="true"], .hr-btn[aria-expanded="true"] { background: #e6f2f9; color: #0f4c6e; }
 .hr-btn:focus-visible, .hr-icon-btn:focus-visible { outline: 2px solid #309bd1; outline-offset: 2px; }
 .hr-btn:disabled { opacity: 0.6; cursor: default; }
+/* "Today" keeps its black text when it has nothing to do; it only loses the hover. */
+.hr-btn.hr-btn-today:disabled { opacity: 1; }
 .hr-btn-primary { background: #1b7aad; color: #fff; }
 .hr-btn-primary svg { color: currentColor; }
 .hr-btn-primary:hover:not(:disabled) { background: #166592; }
@@ -83,7 +85,16 @@
 .hr-monthpick button:hover:not(:disabled) { background: #e6f2f9; }
 .hr-monthpick button:disabled { color: #c4c4c4; cursor: default; }
 .hr-monthpick button:focus-visible { outline: 2px solid #309bd1; outline-offset: -2px; }
-.hr-monthpick-label { display: inline-flex; min-width: 9.5rem; align-items: center; justify-content: center; padding: 0 4px; font-size: 16px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hr-monthpick-label { display: inline-flex; min-width: 9.5rem; white-space: nowrap; flex-shrink: 0; align-items: center; justify-content: center; padding: 0 4px; font-size: 16px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hr-monthpick .hr-monthpick-label { width: auto; gap: 6px; padding: 0 10px; border-radius: 0; color: inherit; }
+.hr-monthpick .hr-monthpick-label svg { color: #1b7aad; }
+.hr-monthmenu { position: absolute; left: 0; top: calc(100% + 6px); z-index: 40; width: 17rem; border-radius: 4px; background: #fff; box-shadow: 0 12px 32px rgb(15 23 42 / 0.16), 0 0 0 1px rgb(15 23 42 / 0.06); padding: 12px; }
+.hr-monthmenu-month { height: 40px; border: 0; border-radius: 4px; background: transparent; font-size: 14px; color: #171717; cursor: pointer; }
+.hr-monthmenu-month:hover:not(:disabled) { background: #e6f2f9; }
+.hr-monthmenu-month.is-now { box-shadow: inset 0 0 0 1.5px #1b7aad; }
+.hr-monthmenu-month.is-picked { background: #1b7aad; color: #fff; font-weight: 600; }
+.hr-monthmenu-month:disabled { color: #c4c4c4; cursor: default; }
+.hr-monthmenu-month:focus-visible { outline: 2px solid #309bd1; outline-offset: 1px; }
 .hr-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent; color: #444; cursor: pointer; }
 .hr-icon-btn:hover { background: rgb(15 23 42 / 0.05); color: #171717; }
 
@@ -213,6 +224,14 @@
 	.hr-monthpick button { color: #7cc4e8; }
 	.hr-monthpick button:hover:not(:disabled) { background: rgb(27 122 173 / 0.2); }
 	.hr-monthpick button:disabled { color: #555; }
+	.hr-monthpick .hr-monthpick-label { color: #f4f4f5; }
+	.hr-monthpick .hr-monthpick-label svg { color: #7cc4e8; }
+	.hr-monthmenu { background: #1f1f1f; box-shadow: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 1px #333; }
+	.hr-monthmenu-month { color: #e5e5e5; }
+	.hr-monthmenu-month:hover:not(:disabled) { background: rgb(27 122 173 / 0.2); }
+	.hr-monthmenu-month.is-now { box-shadow: inset 0 0 0 1.5px #7cc4e8; }
+	.hr-monthmenu-month.is-picked { background: #1b7aad; color: #fff; }
+	.hr-monthmenu-month:disabled { color: #555; }
 	.hr-bar { background: #3a3a3a; }
 	.hr-callout { background: rgb(251 146 60 / 0.14); color: #f4f4f5; }
 	.hr-fix-count { background: rgb(251 146 60 / 0.14); color: #fb923c; }
