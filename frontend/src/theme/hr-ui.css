@@ -38,10 +38,10 @@
 .hr-label { font-size: 13px; line-height: 18px; font-weight: 400; color: #666; }
 
 /* Type */
-.hr-h1 { margin: 0; font-size: 32px; line-height: 38px; font-weight: 400; letter-spacing: -0.035em; }
+.hr-h1 { margin: 0; font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -0.03em; }
 .hr-h1-lg { font-size: 36px; line-height: 42px; }
-.hr-h2 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 500; }
-.hr-month { font-size: 20px; line-height: 28px; font-weight: 400; letter-spacing: -0.02em; }
+.hr-h2 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; }
+.hr-month { font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.02em; }
 .hr-fig { font-size: 26px; line-height: 32px; font-weight: 300; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hr-big { font-size: 56px; line-height: 60px; font-weight: 200; letter-spacing: -0.035em; font-variant-numeric: tabular-nums; }
 .hr-warn { color: #b4430b; }
