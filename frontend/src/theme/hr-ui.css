@@ -75,6 +75,15 @@
 .hr-btn-primary svg { color: currentColor; }
 .hr-btn-primary:hover:not(:disabled) { background: #166592; }
 .hr-btn-lg { min-height: 44px; padding: 0 22px; font-size: 15px; }
+/* Month switcher: the arrows and the month in one box, so it is clear the arrows change the month. */
+.hr-monthpick { display: inline-flex; align-items: stretch; height: 40px; border: 1px solid #d4d4d4; border-radius: 4px; background: #fff; }
+.hr-monthpick button { display: inline-flex; width: 40px; align-items: center; justify-content: center; border: 0; background: transparent; color: #1b7aad; cursor: pointer; }
+.hr-monthpick button:first-child { border-radius: 3px 0 0 3px; }
+.hr-monthpick button:last-child { border-radius: 0 3px 3px 0; }
+.hr-monthpick button:hover:not(:disabled) { background: #e6f2f9; }
+.hr-monthpick button:disabled { color: #c4c4c4; cursor: default; }
+.hr-monthpick button:focus-visible { outline: 2px solid #309bd1; outline-offset: -2px; }
+.hr-monthpick-label { display: inline-flex; min-width: 9.5rem; align-items: center; justify-content: center; padding: 0 4px; font-size: 16px; line-height: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .hr-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border: 0; border-radius: 4px; background: transparent; color: #444; cursor: pointer; }
 .hr-icon-btn:hover { background: rgb(15 23 42 / 0.05); color: #171717; }
 
@@ -200,6 +209,10 @@
 	.hr-btn[aria-pressed="true"], .hr-btn[aria-expanded="true"] { background: rgb(48 155 209 / 0.25); color: #fff; }
 	.hr-btn-primary svg { color: currentColor; }
 	.hr-icon-btn { color: #d4d4d4; }
+	.hr-monthpick { border-color: #404040; background: rgb(255 255 255 / 0.04); }
+	.hr-monthpick button { color: #7cc4e8; }
+	.hr-monthpick button:hover:not(:disabled) { background: rgb(27 122 173 / 0.2); }
+	.hr-monthpick button:disabled { color: #555; }
 	.hr-bar { background: #3a3a3a; }
 	.hr-callout { background: rgb(251 146 60 / 0.14); color: #f4f4f5; }
 	.hr-fix-count { background: rgb(251 146 60 / 0.14); color: #fb923c; }

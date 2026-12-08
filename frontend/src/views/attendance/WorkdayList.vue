@@ -19,20 +19,16 @@
 						<section class="hr-panel flex flex-col gap-5 px-4 pb-5 pt-4 sm:px-5">
 							<div class="flex flex-wrap items-center justify-between gap-3">
 								<div class="flex items-center gap-1">
-									<span class="hr-month min-w-[150px] sm:min-w-[168px]">{{ monthLabel }}</span>
-									<button type="button" class="hr-icon-btn" :aria-label="__('Previous month')" @click="shiftMonth(-1)">
-										<FeatherIcon name="chevron-left" class="h-[18px] w-[18px]" />
-									</button>
-									<button
-										type="button"
-										class="hr-icon-btn disabled:opacity-40"
-										:aria-label="__('Next month')"
-										:disabled="isLastMonth"
-										@click="shiftMonth(1)"
-									>
-										<FeatherIcon name="chevron-right" class="h-[18px] w-[18px]" />
-									</button>
-									<button type="button" class="hr-btn ml-1" @click="cursor = dayjs().startOf('month')">
+									<div class="hr-monthpick" role="group" :aria-label="__('Month')">
+										<button type="button" :aria-label="__('Previous month')" @click="shiftMonth(-1)">
+											<FeatherIcon name="chevron-left" class="h-[18px] w-[18px]" />
+										</button>
+										<span class="hr-monthpick-label" aria-live="polite">{{ monthLabel }}</span>
+										<button type="button" :aria-label="__('Next month')" :disabled="isLastMonth" @click="shiftMonth(1)">
+											<FeatherIcon name="chevron-right" class="h-[18px] w-[18px]" />
+										</button>
+									</div>
+									<button type="button" class="hr-btn ml-2" @click="cursor = dayjs().startOf('month')">
 										{{ __("Today") }}
 									</button>
 								</div>
