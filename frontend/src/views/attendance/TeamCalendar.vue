@@ -300,6 +300,7 @@ function onPhoneChange(event) {
 const KINDS = {
 	leave: { tile: "k-leave", icon: "sun", label: __("Vacation") },
 	sick: { tile: "k-sick", icon: "thermometer", label: __("Sick") },
+	absent: { tile: "k-absent", icon: "user-x", label: __("Absent") },
 	home: { tile: "k-home", icon: "home", label: __("Home office") },
 	holiday: { tile: "k-holiday", icon: "calendar", label: __("Public holiday") },
 	missing: { tile: "is-missing", icon: null, label: __("Not recorded") },
@@ -315,6 +316,7 @@ const legend = computed(() => [
 	{ key: "leave", tile: "k-leave", label: __("Vacation") },
 	{ key: "pending", tile: "k-leave is-pending", label: __("Waiting for approval") },
 	{ key: "sick", tile: "k-sick", label: __("Sick") },
+	{ key: "absent", tile: "k-absent", label: __("Absent") },
 	{ key: "home", tile: "k-home", label: __("Home office") },
 	{ key: "holiday", tile: "k-holiday", label: __("Public holiday") },
 	{ key: "missing", tile: "is-missing", label: __("Not recorded") },
@@ -362,7 +364,7 @@ const todayKey = computed(() => dayjs().format("YYYY-MM-DD"))
 const absentToday = computed(() =>
 	members.value.filter((member) => {
 		const cell = member.days.find((day) => day.date === todayKey.value)
-		return cell && ["leave", "sick"].includes(cell.kind)
+		return cell && ["leave", "sick", "absent"].includes(cell.kind)
 	})
 )
 
@@ -383,7 +385,7 @@ const todaySummary = computed(() => {
 		if (cell) counts[cell.kind] = (counts[cell.kind] || 0) + 1
 	}
 	if (!Object.keys(counts).length) return ""
-	const away = (counts.leave || 0) + (counts.sick || 0)
+	const away = (counts.leave || 0) + (counts.sick || 0) + (counts.absent || 0)
 	return __("Today: {0} at work, {1} home office, {2} away", [
 		(counts.work || 0) + (counts.open || 0),
 		counts.home || 0,
@@ -464,7 +466,7 @@ function tileClass(member, cell, date) {
 }
 
 // Absences on neighbouring days join into one bar, as in a wall planner.
-const BAR_KINDS = ["leave", "sick", "home", "holiday"]
+const BAR_KINDS = ["leave", "sick", "absent", "home", "holiday"]
 function sameBar(a, b) {
 	return Boolean(a && b) && BAR_KINDS.includes(a.kind) && a.kind === b.kind && Boolean(a.pending) === Boolean(b.pending)
 }
@@ -505,7 +507,7 @@ const agenda = computed(() => {
 			weekday: dayjs(date.key).format("ddd"),
 			people: visibleMembers.value
 				.map((member) => ({ member, cell: member.days[index] }))
-				.filter(({ cell }) => cell && ["leave", "sick", "home"].includes(cell.kind)),
+				.filter(({ cell }) => cell && ["leave", "sick", "absent", "home"].includes(cell.kind)),
 		}))
 		.filter((day) => (!fromToday || day.key >= todayKey.value) && (day.people.length || day.isToday))
 })
@@ -542,6 +544,8 @@ function describe(cell) {
 			return `${__("Vacation")} · ${cell.leave_type || ""}${half}${pending}`
 		case "sick":
 			return `${__("Sick")} · ${cell.leave_type}${half}${pending}`
+		case "absent":
+			return `${__("Absent")}${half}${pending}`
 		case "holiday":
 			return __("Holiday")
 		case "missing":

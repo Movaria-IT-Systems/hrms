@@ -118,17 +118,25 @@
 								:key="checkin.name"
 								type="button"
 								class="flex items-center justify-between bg-white rounded px-4 py-3 text-left"
+								:disabled="day.data?.checkins_locked"
 								@click="edit(checkin)"
 							>
 								<div>
 									<div class="text-base text-gray-900">{{ checkin.log_type || __("Check-in") }}</div>
 									<div class="text-xs text-gray-500">{{ dayjs(checkin.time).format("HH:mm") }}</div>
 								</div>
-								<FeatherIcon name="edit-2" class="h-4 w-4 text-gray-500" />
+								<FeatherIcon v-if="!day.data?.checkins_locked" name="edit-2" class="h-4 w-4 text-gray-500" />
 							</button>
 						</div>
 
-						<div v-if="suggestion?.action === 'remove'" class="bg-white rounded p-4 flex flex-col gap-3">
+						<div v-if="day.data?.checkins_locked" class="rounded-xl bg-gray-50 text-gray-600 text-sm px-4 py-3">
+							{{
+								__("Check-ins older than {0} days can only be changed by HR. Ask HR to correct this day.", [
+									day.data.checkin_edit_days,
+								])
+							}}
+						</div>
+						<div v-else-if="suggestion?.action === 'remove'" class="bg-white rounded p-4 flex flex-col gap-3">
 							<div class="text-base font-semibold text-gray-900">{{ __("Suggested fix") }}</div>
 							<p v-if="removeError" class="text-sm text-red-600">{{ removeError }}</p>
 							<Button

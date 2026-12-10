@@ -56,42 +56,31 @@ const __ = inject("$translate")
 const dayjs = inject("$dayjs")
 
 // Leave and sickness count as away. Home office is shown too, so the card answers "who is in the office".
+// Colleagues whose leave type the viewer may not see come as "absent".
 const AWAY = {
 	leave: __("Vacation"),
 	sick: __("Sick"),
+	absent: __("Absent"),
 	home: __("Home office"),
 }
 
-function monthResource(date) {
-	return createResource({
-		url: "hr_addon.api.team_calendar.get_team_calendar",
-		params: { year: date.year(), month: date.month() + 1 },
-		auto: true,
-	})
-}
+// Absences change rarely; the Home view asks for a reload on every visit and tab switch.
+const STALE_AFTER_MS = 5 * 60_000
+let requestedAt = Date.now()
 
-// Two weeks ahead can reach into the next month: then both months are loaded.
-const today = dayjs().startOf("day")
-const horizon = today.add(14, "day")
-const team = monthResource(today)
-const nextMonth = today.isSame(horizon, "month") ? null : monthResource(horizon)
+const team = createResource({
+	url: "hr_addon.api.team_calendar.get_team_today",
+	auto: true,
+})
 
-function reload() {
+function reload({ force = false } = {}) {
+	if (team.loading) return
+	if (!force && Date.now() - requestedAt < STALE_AFTER_MS) return
+	requestedAt = Date.now()
 	team.reload()
-	nextMonth?.reload()
 }
 
 defineExpose({ reload })
-
-const members = computed(() => {
-	const byEmployee = new Map()
-	for (const member of [...(team.data?.members || []), ...(nextMonth?.data?.members || [])]) {
-		const known = byEmployee.get(member.employee)
-		if (known) known.days = [...known.days, ...member.days]
-		else byEmployee.set(member.employee, { ...member, days: [...member.days] })
-	}
-	return [...byEmployee.values()]
-})
 
 function initials(name) {
 	const parts = (name || "").trim().split(/\s+/).filter(Boolean)
@@ -99,62 +88,30 @@ function initials(name) {
 	return `${parts[0][0]}${parts.length > 1 ? parts[parts.length - 1][0] : ""}`.toUpperCase()
 }
 
-const todayKey = today.format("YYYY-MM-DD")
-
 const awayToday = computed(() =>
-	members.value
-		.map((member) => {
-			const cell = member.days.find((day) => day.date === todayKey)
-			if (!cell || !AWAY[cell.kind]) return null
-			return {
-				employee: member.employee,
-				name: member.is_me ? __("You") : member.employee_name,
-				initials: initials(member.employee_name),
-				isMe: member.is_me,
-				kind: cell.kind,
-				pending: cell.pending,
-				label: AWAY[cell.kind],
-			}
-		})
-		.filter(Boolean)
+	(team.data?.away || [])
+		.filter((row) => AWAY[row.kind])
+		.map((row) => ({
+			employee: row.employee,
+			name: row.is_me ? __("You") : row.employee_name,
+			initials: initials(row.employee_name),
+			isMe: row.is_me,
+			kind: row.kind,
+			pending: row.pending,
+			label: AWAY[row.kind],
+		}))
 		.sort((a, b) => Number(b.isMe) - Number(a.isMe) || a.name.localeCompare(b.name))
 )
 
-// Vacation and sickness that start after today and within two weeks, one line per stretch.
-const upcoming = computed(() => {
-	const first = today.add(1, "day").format("YYYY-MM-DD")
-	const last = horizon.format("YYYY-MM-DD")
-	const rows = []
-	for (const member of members.value) {
-		const days = member.days.filter((day) => day.date >= todayKey).sort((a, b) => a.date.localeCompare(b.date))
-		let stretch = null
-		for (const day of days) {
-			const away = ["leave", "sick"].includes(day.kind)
-			if (away && stretch && stretch.kind === day.kind) {
-				stretch.end = day.date
-				stretch.pending = stretch.pending || day.pending
-				continue
-			}
-			// Weekends and holidays inside a vacation do not end it.
-			if (!away && stretch && ["free", "holiday"].includes(day.kind)) continue
-			if (stretch) rows.push(stretch)
-			stretch = away
-				? { employee: member.employee, member, kind: day.kind, start: day.date, end: day.date, pending: day.pending }
-				: null
-		}
-		if (stretch) rows.push(stretch)
-	}
-	return rows
-		.filter((row) => row.start >= first && row.start <= last)
-		.sort((a, b) => a.start.localeCompare(b.start))
-		.slice(0, 5)
-		.map((row) => {
-			const start = dayjs(row.start)
-			const end = dayjs(row.end)
-			const when = row.start === row.end
-				? start.format("ddd D MMM")
-				: `${start.format(start.isSame(end, "month") ? "D" : "D MMM")}–${end.format("D MMM")}`
-			return { ...row, name: row.member.is_me ? __("You") : row.member.employee_name, when }
-		})
-})
+// Vacation and sickness that start after today and within two weeks, one line per request.
+const upcoming = computed(() =>
+	(team.data?.upcoming || []).map((row) => {
+		const start = dayjs(row.from_date)
+		const end = dayjs(row.to_date)
+		const when = row.from_date === row.to_date
+			? start.format("ddd D MMM")
+			: `${start.format(start.isSame(end, "month") ? "D" : "D MMM")}–${end.format("D MMM")}`
+		return { ...row, start: row.from_date, name: row.is_me ? __("You") : row.employee_name, when }
+	})
+)
 </script>
