@@ -1,14 +1,15 @@
 <template>
 	<div class="flex flex-col gap-3">
-		<div class="flex flex-wrap items-baseline justify-between gap-2">
-			<div class="flex items-baseline gap-3">
+		<div class="flex flex-wrap items-center justify-between gap-2">
+			<div class="flex items-center gap-3">
 				<h2 class="hr-h2">{{ __("This week") }}</h2>
 				<router-link v-if="missingDays" :to="{ name: 'WorkdayListView' }" class="hr-fix-count">
 					{{ __("{0} to fix", [missingDays]) }}
 				</router-link>
 			</div>
-			<router-link :to="{ name: 'WorkdayListView' }" class="text-sm font-medium text-[#1b7aad]">
-				{{ __("Open workday calendar") }} →
+			<router-link :to="{ name: 'WorkdayListView' }" class="hr-btn hr-btn-outline">
+				<FeatherIcon name="calendar" class="h-4 w-4" />
+				{{ __("Workday calendar") }}
 			</router-link>
 		</div>
 		<div class="grid grid-cols-7 gap-1.5">
@@ -29,7 +30,7 @@
 
 <script setup>
 import { computed, inject } from "vue"
-import { createResource } from "frappe-ui"
+import { createResource, FeatherIcon } from "frappe-ui"
 
 import { dayLook } from "@/utils/dayKinds"
 

@@ -3,7 +3,7 @@
 		<ion-content class="app-shell-content">
 			<div class="hr-page flex min-h-full w-full flex-col">
 				<div class="hr-wash" aria-hidden="true"><span></span><span></span><span></span></div>
-				<div class="hr-wrap mx-auto flex w-full max-w-[87.5rem] flex-1 flex-col gap-5 px-4 py-6 lg:px-8">
+				<div class="hr-wrap flex w-full flex-1 flex-col gap-5 px-4 py-6 lg:px-8">
 					<div class="flex flex-col gap-1">
 						<nav class="hr-crumb" :aria-label="__('Breadcrumb')">
 							<router-link :to="{ name: 'Home' }">{{ __("Home") }}</router-link>
@@ -56,7 +56,7 @@
 							<span class="hr-muted text-[13px]">{{ todaySummary }}</span>
 						</div>
 
-						<p class="hr-note">
+						<p v-if="!isPhone" class="hr-note">
 							<FeatherIcon name="info" class="h-4 w-4 shrink-0" aria-hidden="true" />
 							<span>
 								{{
@@ -73,12 +73,51 @@
 						<div v-else-if="!visibleMembers.length" class="hr-muted py-10 text-center text-sm">
 							{{ absentOnly ? __("Nobody is away today") : __("No employees found") }}
 						</div>
+						<div v-else-if="isPhone" class="flex flex-col gap-2">
+							<div v-if="!agenda.length" class="hr-muted py-8 text-center text-sm">
+								{{ __("Nobody is away this month") }}
+							</div>
+							<div
+								v-for="day in agenda"
+								:key="day.key"
+								class="tc-agenda-day"
+								:class="day.isToday && 'is-today'"
+							>
+								<div class="tc-agenda-date">
+									<span class="tc-agenda-weekday">{{ day.weekday }}</span>
+									<span class="tc-agenda-num">{{ day.day }}</span>
+								</div>
+								<div class="flex min-w-0 grow flex-col gap-1.5">
+									<div v-if="!day.people.length" class="hr-muted text-sm leading-8">
+										{{ __("Everyone is in") }}
+									</div>
+									<button
+										v-for="person in day.people"
+										:key="person.member.employee"
+										type="button"
+										class="tc-agenda-person"
+										@click="person.member.is_me ? openMyDay(day.key) : select(person.member, person.cell)"
+									>
+										<span class="tc-avatar" :class="person.member.is_me && 'is-me'" aria-hidden="true">
+											<img v-if="person.member.image" :src="person.member.image" alt="" />
+											<template v-else>{{ initials(person.member.employee_name) }}</template>
+										</span>
+										<span class="min-w-0 grow truncate text-left text-[15px]">
+											{{ person.member.is_me ? __("You") : person.member.employee_name }}
+										</span>
+										<span class="tt-kind" :class="[`k-${person.cell.kind}`, person.cell.pending && 'is-pending']">
+											{{ KINDS[person.cell.kind].label }}
+										</span>
+									</button>
+								</div>
+							</div>
+						</div>
 						<div v-else ref="scroller" class="select-none overflow-x-auto">
-							<table class="w-full border-separate border-spacing-0 text-sm">
+							<table class="tc-table w-full border-separate border-spacing-0 text-sm" :style="{ minWidth: `${240 + dates.length * 32}px` }">
 								<thead>
 									<tr>
 										<th
-											class="tc-name min-w-40 max-w-52 border-b border-[#e6e6e6] pb-2.5 pr-3 text-left align-bottom text-[13px] font-normal text-[#666] sm:min-w-[200px] sm:max-w-[13rem] dark:border-[#333]"
+											class="tc-name tc-name-col border-b border-[#e6e6e6] pb-2.5 pr-3 text-left align-bottom text-[13px] font-normal text-[#666] dark:border-[#333]"
 										>
 											{{ visibleMembers.length === 1 ? __("1 person") : __("{0} people", [visibleMembers.length]) }}
 										</th>
@@ -86,11 +125,12 @@
 											v-for="date in dates"
 											:key="date.key"
 											:data-today="date.isToday || undefined"
-											class="border-b border-[#e6e6e6] px-0 pb-2 text-center font-normal dark:border-[#333]"
+											class="tc-col-head border-b border-[#e6e6e6] px-0 pb-2 pt-1 text-center font-normal dark:border-[#333]"
+											:class="[date.isOff && 'is-off', date.isToday && 'is-today']"
 										>
 											<span class="flex flex-col items-center gap-1">
 												<span
-													class="text-[11px] leading-[14px]"
+													class="text-xs leading-4"
 													:class="date.isToday ? 'text-[#1b7aad]' : date.isOff ? 'text-[#9a9a9a]' : 'hr-muted'"
 												>
 													{{ date.weekday }}
@@ -104,16 +144,17 @@
 								</thead>
 								<tbody>
 									<tr v-for="member in visibleMembers" :key="member.employee" class="tc-row">
-										<td class="tc-name min-w-40 max-w-52 py-2 pr-3 sm:min-w-[200px] sm:max-w-[13rem]">
+										<td class="tc-name tc-name-col py-2 pr-3">
 											<div class="flex items-center gap-2.5">
-												<span class="tc-avatar" :class="member.is_me && 'is-me'" aria-hidden="true">
-													{{ initials(member.employee_name) }}
+												<span class="tc-avatar tc-avatar-lg" :class="member.is_me && 'is-me'" aria-hidden="true">
+													<img v-if="member.image" :src="member.image" alt="" />
+													<template v-else>{{ initials(member.employee_name) }}</template>
 												</span>
 												<div class="min-w-0">
-													<div class="truncate text-sm font-medium leading-[19px]" :title="member.employee_name">
+													<div class="truncate text-[15px] font-medium leading-5" :title="member.employee_name">
 														{{ member.employee_name }}
 													</div>
-													<div class="hr-muted flex items-center gap-2.5 text-xs leading-4">
+													<div class="hr-muted flex items-center gap-2.5 text-[13px] leading-[18px]">
 														<span class="truncate">
 															{{ member.is_me ? __("You") : member.department || member.designation || "" }}
 														</span>
@@ -129,11 +170,16 @@
 												</div>
 											</div>
 										</td>
-										<td v-for="(cell, index) in member.days" :key="cell.date" class="p-0 text-center">
+										<td
+											v-for="(cell, index) in member.days"
+											:key="cell.date"
+											class="tc-cell text-center"
+											:class="[dates[index]?.isOff && 'is-off', dates[index]?.isToday && 'is-today', joinClass(member, index)]"
+										>
 											<button
 												type="button"
 												class="tc-tile"
-												:class="tileClass(member, cell, dates[index])"
+												:class="tileClass(member, barCell(member, index), dates[index])"
 												:title="`${member.employee_name} · ${dayjs(cell.date).format('ddd, D MMM')} · ${describe(cell)}`"
 												:aria-label="`${dayjs(cell.date).format('ddd, D MMM')}: ${describe(cell)}`"
 												@pointerdown="member.is_me ? startDrag(cell, $event) : null"
@@ -141,11 +187,11 @@
 												@click="member.is_me ? tapMyDay(cell) : select(member, cell)"
 											>
 												<FeatherIcon
-													v-if="KINDS[cell.kind]?.icon && !(member.is_me && inRange(cell.date))"
+													v-if="KINDS[cell.kind]?.icon && !(member.is_me && inRange(cell.date)) && startsStretch(member, index)"
 													:name="KINDS[cell.kind].icon"
-													class="h-[15px] w-[15px]"
+													class="h-4 w-4"
 												/>
-												<template v-else>{{ dates[index]?.day }}</template>
+												<template v-else-if="!KINDS[cell.kind]?.icon || (member.is_me && inRange(cell.date))">{{ dates[index]?.day }}</template>
 											</button>
 										</td>
 									</tr>
@@ -203,9 +249,7 @@
 			</div>
 		</ion-content>
 
-		<ion-footer class="ion-no-border">
-			<AppTabBar active="leaves" />
-		</ion-footer>
+
 
 		<RequestSheet
 			:open="sheet.open"
@@ -223,11 +267,11 @@
 <script setup>
 import { computed, inject, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue"
 import { useRouter } from "vue-router"
-import { IonPage, IonContent, IonFooter, onIonViewWillEnter } from "@ionic/vue"
+import { IonPage, IonContent, onIonViewWillEnter } from "@ionic/vue"
 import { createResource, FeatherIcon, toast } from "frappe-ui"
 
 import RequestSheet from "@/components/RequestSheet.vue"
-import AppTabBar from "@/components/AppTabBar.vue"
+
 import MonthPicker from "@/components/MonthPicker.vue"
 import { leaveBalance, vacationDaysLeft } from "@/data/leaves"
 
@@ -244,6 +288,13 @@ const dragging = ref(false)
 const sheet = reactive({ open: false, kind: "leave", request: null })
 const filterOpen = ref(false)
 const absentOnly = ref(false)
+
+// Phones get a list of who is away per day: a month of columns does not fit.
+const phoneQuery = window.matchMedia("(max-width: 767px)")
+const isPhone = ref(phoneQuery.matches)
+function onPhoneChange(event) {
+	isPhone.value = event.matches
+}
 
 // Tile look per day kind. Days without a request show their date, faded.
 const KINDS = {
@@ -412,6 +463,53 @@ function tileClass(member, cell, date) {
 	]
 }
 
+// Absences on neighbouring days join into one bar, as in a wall planner.
+const BAR_KINDS = ["leave", "sick", "home", "holiday"]
+function sameBar(a, b) {
+	return Boolean(a && b) && BAR_KINDS.includes(a.kind) && a.kind === b.kind && Boolean(a.pending) === Boolean(b.pending)
+}
+
+// A free day (weekend) between two days of the same absence belongs to that bar.
+function barCell(member, index) {
+	const days = member.days
+	const cell = days[index]
+	if (cell?.kind !== "free") return cell
+	let before = index - 1
+	while (before >= 0 && days[before].kind === "free") before--
+	let after = index + 1
+	while (after < days.length && days[after].kind === "free") after++
+	if (!sameBar(days[before], days[after])) return cell
+	return { ...cell, kind: days[before].kind, pending: days[before].pending, bridge: true }
+}
+
+function joinClass(member, index) {
+	if (member.is_me && inRange(member.days[index]?.date)) return ""
+	const cell = barCell(member, index)
+	return [
+		sameBar(cell, barCell(member, index - 1)) && "join-l",
+		sameBar(cell, barCell(member, index + 1)) && "join-r",
+		cell?.bridge && "is-bridge",
+	]
+}
+
+function startsStretch(member, index) {
+	return !sameBar(member.days[index], barCell(member, index - 1))
+}
+
+// Phone view: from today on for this month, the whole month otherwise. Days with nobody away are left out.
+const agenda = computed(() => {
+	const fromToday = cursor.value.isSame(dayjs(), "month")
+	return dates.value
+		.map((date, index) => ({
+			...date,
+			weekday: dayjs(date.key).format("ddd"),
+			people: visibleMembers.value
+				.map((member) => ({ member, cell: member.days[index] }))
+				.filter(({ cell }) => cell && ["leave", "sick", "home"].includes(cell.kind)),
+		}))
+		.filter((day) => (!fromToday || day.key >= todayKey.value) && (day.people.length || day.isToday))
+})
+
 function initials(name) {
 	const parts = (name || "").trim().split(/\s+/).filter(Boolean)
 	if (!parts.length) return "?"
@@ -544,10 +642,12 @@ function openMyDay(date) {
 }
 
 onMounted(() => {
+	phoneQuery.addEventListener("change", onPhoneChange)
 	window.addEventListener("pointerup", stopDrag)
 	window.addEventListener("resize", measureTable)
 })
 onBeforeUnmount(() => {
+	phoneQuery.removeEventListener("change", onPhoneChange)
 	window.removeEventListener("pointerup", stopDrag)
 	window.removeEventListener("resize", measureTable)
 })

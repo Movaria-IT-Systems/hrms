@@ -187,9 +187,6 @@
 			</div>
 		</ion-content>
 
-		<ion-footer class="ion-no-border">
-			<AppTabBar active="attendance" />
-		</ion-footer>
 
 		<RequestSheet
 			:open="sheetOpen"
@@ -205,11 +202,10 @@
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import { IonPage, IonContent, IonFooter, onIonViewWillEnter } from "@ionic/vue"
+import { IonPage, IonContent, onIonViewWillEnter } from "@ionic/vue"
 import { createResource, FeatherIcon, toast } from "frappe-ui"
 
 import RequestSheet from "@/components/RequestSheet.vue"
-import AppTabBar from "@/components/AppTabBar.vue"
 import MonthPicker from "@/components/MonthPicker.vue"
 import { dayLook } from "@/utils/dayKinds"
 import { formatBalance, formatHours } from "@/utils/hours"

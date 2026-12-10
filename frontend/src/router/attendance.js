@@ -53,20 +53,10 @@ const routes = [
 		component: () => import("@/views/attendance/EmployeeCheckinList.vue"),
 	},
 	{
-		name: "WorkdayListView",
-		path: "/workdays",
-		component: () => import("@/views/attendance/WorkdayList.vue"),
-	},
-	{
 		name: "WorkdayDayView",
 		path: "/workdays/:date",
 		props: true,
 		component: () => import("@/views/attendance/WorkdayDay.vue"),
-	},
-	{
-		name: "TeamCalendarView",
-		path: "/team",
-		component: () => import("@/views/attendance/TeamCalendar.vue"),
 	},
 	{
 		name: "ApprovalsView",

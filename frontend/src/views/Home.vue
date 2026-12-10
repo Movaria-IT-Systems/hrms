@@ -31,7 +31,10 @@
 						<HoursSummary :summary="summary.data" />
 						<WeekStrip ref="week" :missing-days="Number(summary.data?.missing_days || 0)" />
 					</section>
-					<QuickLinks :groups="quickLinkGroups" :title="__('Quick Links')" />
+					<div class="flex min-w-0 flex-col gap-6">
+						<TeamTodayCard ref="teamCard" />
+						<QuickLinks :groups="quickLinkGroups" :title="__('Quick Links')" />
+					</div>
 				</div>
 			</div>
 		</template>
@@ -48,14 +51,11 @@ import HoursSummary from "@/components/HoursSummary.vue"
 import WeekStrip from "@/components/WeekStrip.vue"
 import { formatHours } from "@/utils/hours"
 import QuickLinks from "@/components/QuickLinks.vue"
+import TeamTodayCard from "@/components/TeamTodayCard.vue"
 import BaseLayout from "@/components/BaseLayout.vue"
 import AttendanceIcon from "@/components/icons/AttendanceIcon.vue"
 import ShiftIcon from "@/components/icons/ShiftIcon.vue"
 import LeaveIcon from "@/components/icons/LeaveIcon.vue"
-import ExpenseIcon from "@/components/icons/ExpenseIcon.vue"
-import EmployeeAdvanceIcon from "@/components/icons/EmployeeAdvanceIcon.vue"
-import SalaryIcon from "@/components/icons/SalaryIcon.vue"
-import TeamIcon from "@/components/icons/TeamIcon.vue"
 import ProjectIcon from "@/components/icons/ProjectIcon.vue"
 import InsightsIcon from "@/components/icons/InsightsIcon.vue"
 import OrganigramIcon from "@/components/icons/OrganigramIcon.vue"
@@ -65,6 +65,7 @@ import { typeBadges } from "@/utils/dayKinds"
 const __ = inject("$translate")
 const week = ref(null)
 const checkinPanel = ref(null)
+const teamCard = ref(null)
 let refreshTimer = null
 
 const pendingApprovals = createResource({
@@ -91,6 +92,7 @@ const todayPercent = computed(() => {
 function refreshHours() {
 	summary.reload()
 	week.value?.reload()
+	teamCard.value?.reload()
 	pendingApprovals.reload()
 	myRequests.reload()
 }
@@ -141,11 +143,6 @@ const quickLinks = computed(() => [
 		badges: typeBadges(pendingApprovals.data || []),
 	},
 	{
-		icon: markRaw(TeamIcon),
-		title: __("Team Calendar"),
-		route: "TeamCalendarView",
-	},
-	{
 		icon: markRaw(InsightsIcon),
 		title: __("Insights"),
 		route: "InsightsView",
@@ -171,21 +168,6 @@ const quickLinks = computed(() => [
 		route: "ShiftRequestFormView",
 	},
 	{
-		icon: markRaw(ExpenseIcon),
-		title: __("Claim an Expense"),
-		route: "ExpenseClaimFormView",
-	},
-	{
-		icon: markRaw(EmployeeAdvanceIcon),
-		title: __("Request an Advance"),
-		route: "EmployeeAdvanceFormView",
-	},
-	{
-		icon: markRaw(SalaryIcon),
-		title: __("View Salary Slips"),
-		route: "SalarySlipsDashboard",
-	},
-	{
 		icon: markRaw(OrganigramIcon),
 		title: __("Organigram"),
 		route: "OrganigramView",
@@ -199,18 +181,9 @@ const quickLinks = computed(() => [
 ])
 
 const GROUPS = [
-	{ title: "Overview", routes: ["MyRequestsView", "ApprovalsView", "TeamCalendarView", "InsightsView", "ProjectHoursView"] },
-	{
-		title: "Requests",
-		routes: [
-			"LeaveApplicationFormView",
-			"AttendanceRequestFormView",
-			"ShiftRequestFormView",
-			"ExpenseClaimFormView",
-			"EmployeeAdvanceFormView",
-		],
-	},
-	{ title: "More", routes: ["SalarySlipsDashboard", "OrganigramView", "GuideView"] },
+	{ title: "Overview", routes: ["MyRequestsView", "ApprovalsView", "InsightsView", "ProjectHoursView"] },
+	{ title: "Requests", routes: ["LeaveApplicationFormView", "AttendanceRequestFormView", "ShiftRequestFormView"] },
+	{ title: "More", routes: ["OrganigramView", "GuideView"] },
 ]
 
 const quickLinkGroups = computed(() =>
