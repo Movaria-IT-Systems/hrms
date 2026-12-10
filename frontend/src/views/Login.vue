@@ -1,6 +1,6 @@
 <template>
 	<ion-page>
-		<ion-content class="ion-padding">
+		<ion-content>
 			<div
 				v-if="resetPassword.showDialog"
 				class="flex h-screen w-screen flex-col bg-white"
@@ -31,70 +31,65 @@
 				</div>
 			</div>
 
-			<div v-else class="flex h-screen w-screen flex-col bg-white">
-				<header class="brand-bar -mx-4 -mt-4 flex items-center px-4 py-3">
-					<Wordmark class="h-7 mix-blend-screen sm:h-8" />
-				</header>
-				<div class="flex flex-1 flex-col justify-center">
-				<div class="flex flex-col mx-auto gap-3 items-center">
-					<div class="text-3xl font-semibold text-gray-900 text-center">
-						{{ __("Login to Movaria HR") }}
-					</div>
-				</div>
+			<LoginShell
+				v-else
+				app="Movaria HR"
+				mark="/assets/hrms/images/movaria-dms-mark.png"
+				:quick-login="quickLogin.data"
+				:quick-login-url="QUICK_LOGIN_URL"
+			>
+				<form v-if="!user_pass_login_disabled.data" class="ml-fields" @submit.prevent="submit">
+					<label class="ml-label" for="ml-email">E-Mail</label>
+					<input
+						id="ml-email"
+						v-model="email"
+						class="ml-input"
+						type="text"
+						autocomplete="username"
+						placeholder="name@movaria.de"
+					/>
+					<label class="ml-label" for="ml-password">Passwort</label>
+					<input
+						id="ml-password"
+						v-model="password"
+						class="ml-input"
+						type="password"
+						autocomplete="current-password"
+						placeholder="Passwort"
+					/>
+					<router-link
+						:to="{ name: 'ForgotPassword', query: email ? { email } : {} }"
+						class="ml-link ml-forgot"
+					>
+						Passwort vergessen?
+					</router-link>
+					<p v-if="errorMessage" class="ml-error">{{ errorMessage }}</p>
+					<button
+						class="ml-btn"
+						:class="{ 'ml-btn-dark': !quickLogin.data?.registered }"
+						:disabled="session.login.loading"
+					>
+						{{ session.login.loading ? "Anmelden …" : "Anmelden" }}
+					</button>
+				</form>
 
-				<div class="mx-auto mt-10 w-full max-w-md px-8">
-					<form v-if="!user_pass_login_disabled.data" class="flex flex-col space-y-4" @submit.prevent="submit">
-						<Input
-							:label="__('Email')"
-							:placeholder="__('johndoe@mail.com')"
-							v-model="email"
-							type="text"
-							autocomplete="username"
-						/>
-						<Input
-							:label="__('Password')"
-							type="password"
-							placeholder="••••••"
-							v-model="password"
-							autocomplete="current-password"
-						/>
-						<ErrorMessage :message="errorMessage" />
-						<Button
-							:loading="session.login.loading"
-							variant="solid"
-							class="disabled:bg-gray-700 disabled:text-white !mt-6"
-						>
-							{{ __("Login") }}
-						</Button>
-						<div class="text-center mt-4">
-							<router-link
-								:to="{ name: 'ForgotPassword', query: email ? { email } : {} }"
-								class="text-sm text-gray-600 hover:text-gray-900 underline"
-							>
-								{{ __("Forgot Password?") }}
-							</router-link>
-						</div>
-					</form>
-
-					<template v-if="authProviders.data?.length">
-						<div v-if="!user_pass_login_disabled.data" class="text-center text-sm text-gray-600 my-4">or</div>
-						<div class="space-y-4">
-							<a
-								v-for="provider in authProviders.data"
-								:key="provider.name"
-								class="flex items-center justify-center gap-2 transition-colors focus:outline-none text-gray-800 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 focus-visible:ring focus-visible:ring-gray-400 h-7 text-base p-2 rounded"
-								:href="provider.auth_url"
-							>
-								<img class="h-4 w-4" :src="provider.icon" :alt="provider.provider_name" />
-								<span>Login with {{ provider.provider_name }}</span>
-							</a>
-						</div>
-					</template>
-
-					<div v-else-if="user_pass_login_disabled.data" class="text-center text-gray-600 py-8">{{ __("No login methods are available. Please contact your administrator.") }}</div>
-				</div>
-				</div>
-			</div>
+				<template v-if="authProviders.data?.length">
+					<div v-if="!user_pass_login_disabled.data" class="ml-divider" style="margin: 26px 0 16px">oder</div>
+					<a
+						v-for="provider in authProviders.data"
+						:key="provider.name"
+						class="ml-btn"
+						style="margin-bottom: 10px"
+						:href="provider.auth_url"
+					>
+						<img class="h-4 w-4" :src="provider.icon" :alt="provider.provider_name" />
+						<span>Mit {{ provider.provider_name }} anmelden</span>
+					</a>
+				</template>
+				<p v-else-if="user_pass_login_disabled.data" class="ml-note">
+					Es ist keine Anmeldung möglich. Bitte wende dich an die Administration.
+				</p>
+			</LoginShell>
 			<Dialog v-model="otp.showDialog">
 				<template #body-title>
 					<h2 class="text-lg font-bold">{{ __("OTP Verification") }}</h2>
@@ -132,7 +127,8 @@ import { IonPage, IonContent } from "@ionic/vue"
 import { inject, reactive, ref } from "vue"
 import { Input, Button, ErrorMessage, Dialog, createResource } from "frappe-ui"
 
-import Wordmark from "@/components/Wordmark.vue"
+import LoginShell from "@/components/LoginShell.vue"
+import { QUICK_LOGIN_URL, isQuickLoginDevice } from "@/data/quickLogin"
 
 const email = ref(null)
 const password = ref(null)
@@ -190,6 +186,12 @@ const user_pass_login_disabled = createResource({
 	method: 'GET',
 	initialData: 1,
 	auto: true,
+})
+
+// Only a registered device shows the quick login button; the cookie avoids asking on every other device.
+const quickLogin = createResource({
+	url: "mph.mph.api.quick_login.device_info",
+	auto: isQuickLoginDevice(),
 })
 
 const authProviders = createResource({

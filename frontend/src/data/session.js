@@ -3,6 +3,7 @@ import { createResource, call } from "frappe-ui"
 import { userResource } from "./user"
 import { employeeResource } from "./employee"
 import router from "@/router"
+import { QUICK_LOGIN_URL, isQuickLoginDevice } from "./quickLogin"
 
 export function sessionUser() {
 	let cookies = new URLSearchParams(document.cookie.split("; ").join("&"))
@@ -37,6 +38,11 @@ export const session = reactive({
 	logout: createResource({
 		url: "logout",
 		onSuccess() {
+			// On a quick login device the next person scans in, as after a Desk logout.
+			if (isQuickLoginDevice()) {
+				window.location.href = QUICK_LOGIN_URL
+				return
+			}
 			userResource.reset()
 			employeeResource.reset()
 
