@@ -52,6 +52,42 @@ const routes = [
 		path: "/employee-checkins",
 		component: () => import("@/views/attendance/EmployeeCheckinList.vue"),
 	},
+	{
+		name: "WorkdayDayView",
+		path: "/workdays/:date",
+		props: true,
+		component: () => import("@/views/attendance/WorkdayDay.vue"),
+	},
+	{
+		name: "ApprovalsView",
+		path: "/approvals",
+		component: () => import("@/views/attendance/Approvals.vue"),
+	},
+	{
+		name: "MyRequestsView",
+		path: "/my-requests",
+		component: () => import("@/views/attendance/MyRequests.vue"),
+	},
+	{
+		name: "ProjectHoursView",
+		path: "/project-hours",
+		component: () => import("@/views/attendance/ProjectHours.vue"),
+	},
+	{
+		name: "InsightsView",
+		path: "/insights",
+		component: () => import("@/views/attendance/Insights.vue"),
+	},
+	{
+		name: "OrganigramView",
+		path: "/organigram",
+		component: () => import("@/views/attendance/Organigram.vue"),
+	},
+	{
+		name: "GuideView",
+		path: "/guide",
+		component: () => import("@/views/attendance/Guide.vue"),
+	},
 ]
 
 export default routes

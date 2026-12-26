@@ -34,3 +34,56 @@ body {
 	-ms-overflow-style: none; /* IE and Edge */
 	scrollbar-width: none; /* Firefox */
 }
+
+/* Forms and text stay at a readable width while the page itself uses the full screen. */
+.app-readable {
+	width: 100%;
+	max-width: 48rem;
+	margin-left: auto;
+	margin-right: auto;
+}
+
+.app-readable-bar {
+	padding-left: max(1rem, calc((100% - 48rem) / 2));
+	padding-right: max(1rem, calc((100% - 48rem) / 2));
+}
+
+@media (min-width: 640px) {
+	ion-app {
+		background: #e7e9ee;
+	}
+
+	ion-header,
+	ion-header.app-shell-header {
+		--background: #e7e9ee;
+		background: #e7e9ee;
+	}
+
+	ion-content,
+	ion-content.app-shell-content {
+		--background: #e7e9ee;
+	}
+
+	/* Center against the window, not the scrollport. ion-content's scrollbar
+	   otherwise shifts the body a few pixels left of the header and tab bar. */
+	ion-content::part(scroll) {
+		overflow-x: hidden;
+	}
+
+	.app-shell,
+	ion-tab-bar.app-shell {
+		box-sizing: border-box;
+		width: 100%;
+		max-width: none;
+		margin-left: 0;
+		margin-right: 0;
+		background: #fff;
+	}
+}
+
+.brand-bar,
+ion-header.app-shell-header:has(.brand-bar) {
+	--background: #111827;
+	background: #111827;
+	color: #fff;
+}

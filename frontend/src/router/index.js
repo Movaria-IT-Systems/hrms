@@ -26,6 +26,16 @@ const routes = [
 				component: () => import("@/views/Home.vue"),
 			},
 			{
+				path: "/workdays",
+				name: "WorkdayListView",
+				component: () => import("@/views/attendance/WorkdayList.vue"),
+			},
+			{
+				path: "/team",
+				name: "TeamCalendarView",
+				component: () => import("@/views/attendance/TeamCalendar.vue"),
+			},
+			{
 				path: "/dashboard/attendance",
 				name: "AttendanceDashboard",
 				component: () => import("@/views/attendance/Dashboard.vue"),

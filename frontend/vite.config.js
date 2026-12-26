@@ -24,8 +24,8 @@ export default defineConfig({
 			},
 			manifest: {
 				display: "standalone",
-				name: "Frappe HR",
-				short_name: "Frappe HR",
+				name: "Movaria HR",
+				short_name: "Movaria HR",
 				start_url: "/hrms",
 				scope: "/hrms",
 				id: "/hrms",
@@ -98,7 +98,8 @@ function getProxyOptions() {
 		console.log("No common_site_config.json found, using default port 8000")
 	}
 	return {
-		"^/(app|login|api|assets|files|private)": {
+		// quick-login and its pages come from the mph app, as in production on the same site.
+		"^/(app|login|api|assets|files|private|quick-login|approve-login|enroll-device)": {
 			target: `http://127.0.0.1:${webserver_port}`,
 			ws: true,
 			router: function (req) {

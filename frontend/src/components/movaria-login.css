@@ -1,0 +1,147 @@
+/* Movaria login: the shared look of every login screen of the DMS apps (HR, Planning
+   Holistic, MIRA, quick login). The same file lives in each app; change them together.
+   Design: "Movaria Login Mockup". Desktop: dark panel left, form right. Tablet and
+   phone: dark band on top, the form on a white sheet below. */
+.ml-page {
+	--ml-ink: #050505;
+	--ml-muted: #5f5f5f;
+	--ml-faint: #8a8a8a;
+	--ml-line: #e6e6e6;
+	--ml-field: #fafafa;
+	--ml-field-line: #d6d6d6;
+	--ml-blue: #359ad1;
+	--ml-link: #1f7fb8;
+	--ml-green: #2fa36b;
+	--ml-red: #b42318;
+	--ml-lattice: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='83.14'%3E%3Cpath d='M0 0H48M0 41.57H48M0 83.14H48M0 0L24 41.57L48 0M0 83.14L24 41.57L48 83.14' stroke='%23fff' stroke-opacity='0.035' fill='none'/%3E%3C/svg%3E");
+	box-sizing: border-box;
+	min-height: 100vh;
+	min-height: 100dvh;
+	display: grid;
+	grid-template-columns: 60% 40%;
+	background: #fff;
+	color: var(--ml-ink);
+	font: 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	-webkit-font-smoothing: antialiased;
+	color-scheme: light;
+}
+.ml-page *, .ml-page *::before, .ml-page *::after { box-sizing: border-box; }
+
+.ml-hero {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 18px;
+	padding: 40px 40px 80px;
+	overflow: hidden;
+	background: var(--ml-ink) var(--ml-lattice) 0 0 / 48px 83.14px;
+}
+.ml-mark { display: block; width: min(360px, 62%); height: auto; margin-bottom: 40px; }
+.ml-wordmark { display: block; width: 250px; height: auto; }
+.ml-tagline { font-size: 14px; letter-spacing: 0.3em; color: rgba(255, 255, 255, 0.62); text-align: center; }
+.ml-hero-app { display: none; position: absolute; right: 32px; top: 30px; font-size: 21px; font-weight: 600; color: rgba(255, 255, 255, 0.88); }
+
+.ml-side { display: flex; align-items: center; justify-content: center; padding: 48px; background: #fff; }
+.ml-form { width: 100%; max-width: 380px; display: flex; flex-direction: column; }
+.ml-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
+.ml-brand img { width: 56px; height: 50px; object-fit: contain; }
+.ml-brand span { font-size: 24px; font-weight: 600; line-height: 1.15; }
+.ml-title { margin: 0 0 8px; font-size: 32px; font-weight: 600; line-height: 1.1; color: var(--ml-ink); }
+.ml-sub { margin: 0 0 32px; font-size: 16px; color: var(--ml-muted); }
+.ml-app-line { display: none; }
+
+.ml-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	width: 100%;
+	height: 50px;
+	padding: 0 18px;
+	border: 1px solid var(--ml-ink);
+	border-radius: 10px;
+	background: #fff;
+	color: var(--ml-ink);
+	font: 500 16px/1 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background-color 0.15s;
+}
+.ml-btn:hover { background: #f2f2f2; color: var(--ml-ink); text-decoration: none; }
+.ml-btn:disabled { opacity: 0.6; cursor: default; }
+.ml-btn-dark { background: var(--ml-ink); color: #fff; }
+.ml-btn-dark:hover { background: #262626; color: #fff; }
+.ml-btn-lg { height: 58px; border-radius: 12px; }
+.ml-btn svg { flex: none; }
+.ml-hint { margin: 10px 0 26px; font-size: 13px; color: #6b6b6b; text-align: center; }
+.ml-divider { display: flex; align-items: center; gap: 12px; margin: 0 0 26px; font-size: 13px; color: var(--ml-faint); }
+.ml-divider::before, .ml-divider::after { content: ""; flex: 1; height: 1px; background: var(--ml-line); }
+
+.ml-label { font-size: 13px; color: #4a4a4a; margin-bottom: 6px; }
+.ml-input {
+	width: 100%;
+	height: 48px;
+	margin: 0 0 16px;
+	padding: 0 14px;
+	border: 1px solid var(--ml-field-line);
+	border-radius: 10px;
+	background: var(--ml-field);
+	color: var(--ml-ink);
+	font: 16px Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+	outline: none;
+}
+/* The apps' dark themes style every input; the login stays light. */
+.ml-page .ml-input { background-color: var(--ml-field) !important; color: var(--ml-ink) !important; border-color: var(--ml-field-line) !important; }
+.ml-page .ml-input::placeholder { color: #9a9a9a; }
+.ml-page .ml-input:focus { border-color: var(--ml-ink) !important; background-color: #fff !important; box-shadow: 0 0 0 3px rgba(53, 154, 209, 0.25); }
+.ml-link { color: var(--ml-link); font-size: 13px; text-decoration: none; background: none; border: 0; padding: 0; cursor: pointer; font-family: inherit; }
+.ml-link:hover { color: #165f8a; text-decoration: none; }
+.ml-forgot { align-self: flex-end; margin: -6px 0 22px; }
+.ml-error { margin: 0 0 14px; font-size: 14px; color: var(--ml-red); white-space: pre-line; }
+.ml-note { margin: 0 0 16px; font-size: 15px; color: var(--ml-muted); }
+.ml-foot { margin: 40px 0 0; font-size: 12px; color: var(--ml-faint); text-align: center; }
+.ml-fields { display: flex; flex-direction: column; }
+.ml-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Tablet: dark band on top, the form on a white sheet. */
+@media (max-width: 1023px) {
+	.ml-page { display: block; background: var(--ml-ink); }
+	.ml-hero { height: 410px; padding: 0; gap: 0; }
+	.ml-mark { width: 266px; margin: 0; }
+	.ml-wordmark, .ml-tagline, .ml-brand { display: none; }
+	.ml-hero-app { display: block; }
+	.ml-side {
+		display: block;
+		min-height: calc(100dvh - 410px);
+		padding: 40px 72px 48px;
+		border-radius: 28px 28px 0 0;
+	}
+	.ml-form { max-width: 560px; margin: 0 auto; }
+	.ml-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+	.ml-input { height: 52px; padding: 0 16px; margin-bottom: 12px; }
+	.ml-foot { margin-top: 32px; }
+}
+
+/* Phone */
+@media (max-width: 639px) {
+	.ml-hero { height: 300px; }
+	.ml-mark { width: 200px; }
+	.ml-hero-app { display: none; }
+	.ml-side {
+		position: relative;
+		margin-top: -24px;
+		min-height: calc(100dvh - 276px);
+		padding: 28px 24px 40px;
+		border-radius: 26px 26px 0 0;
+	}
+	.ml-title { margin: 0; font-size: 26px; line-height: 1.15; }
+	.ml-sub { display: none; }
+	.ml-app-line { display: block; margin: 6px 0 18px; font-size: 19px; font-weight: 500; line-height: 1.2; color: #3a3a3a; }
+	.ml-input { height: 50px; padding: 0 14px; margin-bottom: 10px; }
+	.ml-btn-lg { height: 56px; }
+	.ml-hint { margin: 8px 0 18px; }
+	.ml-divider { margin-bottom: 14px; }
+	.ml-forgot { align-self: center; margin: 16px 0 0; order: 99; font-size: 14px; }
+}
