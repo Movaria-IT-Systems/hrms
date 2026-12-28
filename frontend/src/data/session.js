@@ -2,6 +2,7 @@ import { computed, reactive } from "vue"
 import { createResource, call } from "frappe-ui"
 import { userResource } from "./user"
 import { employeeResource } from "./employee"
+import { resetSetup } from "./timeTracking"
 import router from "@/router"
 import { QUICK_LOGIN_URL, isQuickLoginDevice } from "./quickLogin"
 
@@ -18,6 +19,7 @@ function handleLogin(response) {
 	if (response.message === "Logged In") {
 		userResource.reload()
 		employeeResource.reload()
+		resetSetup()
 
 		session.user = sessionUser()
 		router.replace({ path: "/" })

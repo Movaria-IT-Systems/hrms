@@ -75,12 +75,9 @@
 					<div v-if="!agenda.length" class="hr-muted py-8 text-center text-sm">
 						{{ __("Nobody is away this month") }}
 					</div>
-					<div
-						v-for="day in agenda"
-						:key="day.key"
-						class="tc-agenda-day"
-						:class="day.isToday && 'is-today'"
-					>
+					<template v-for="day in agenda" :key="day.key">
+					<h2 v-if="day.monthLabel" class="tc-agenda-month">{{ day.monthLabel }}</h2>
+					<div class="tc-agenda-day" :class="day.isToday && 'is-today'">
 						<div class="tc-agenda-date">
 							<span class="tc-agenda-weekday">{{ day.weekday }}</span>
 							<span class="tc-agenda-num">{{ day.day }}</span>
@@ -109,6 +106,7 @@
 							</button>
 						</div>
 					</div>
+					</template>
 				</div>
 				<div v-else ref="scroller" class="tc-scroll" :class="team.loading && 'is-loading'">
 					<table class="tc-table" :style="{ width: `max(100%, ${NAME_WIDTH + dates.length * DAY_WIDTH}px)` }">
@@ -308,8 +306,8 @@ const legend = computed(() => [
 ])
 
 const team = createResource({ url: "hr_addon.api.team_calendar.get_team_calendar" })
-// Only for another month: a refresh of the same one stays where the user scrolled.
-watch(() => team.data?.from_date, scrollToStart, { flush: "post" })
+// Only for another month or a rebuilt grid: a refresh stays where the user scrolled.
+watch([() => team.data?.from_date, scroller], scrollToStart, { flush: "post" })
 
 const members = computed(() => {
 	const list = team.data?.members || []
@@ -489,6 +487,12 @@ const agenda = computed(() => {
 				.filter(({ cell }) => cell && ["leave", "sick", "absent", "home"].includes(cell.kind)),
 		}))
 		.filter((day) => (fromToday || day.inMonth) && (!fromToday || day.key >= todayKey.value) && (day.people.length || day.isToday))
+		.map((day, index, days) => ({
+			...day,
+			// The month picker names only the chosen month, the list runs on into the next one.
+			monthLabel:
+				index && days[index - 1].key.slice(0, 7) !== day.key.slice(0, 7) ? dayjs(day.key).format("MMMM YYYY") : "",
+		}))
 })
 
 function initials(name) {

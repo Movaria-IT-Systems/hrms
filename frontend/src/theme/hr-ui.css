@@ -202,6 +202,8 @@
 .tc-scroll.is-loading { opacity: 0.6; }
 .tc-actions { position: absolute; left: 0; right: 0; bottom: 16px; z-index: 30; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
 .tc-actions > * { pointer-events: auto; }
+/* On a phone the page itself scrolls, so the bar has to stay at the bottom of the screen. */
+@media (max-width: 767px) { .tc-actions { position: sticky; margin-top: auto; } }
 
 .tc-table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .tc-table th { font-weight: 400; }
@@ -281,6 +283,7 @@
 .tc-tile.is-picked, .tc-tile.is-picked.is-half { background: #cfe6f4; border-color: #1b7aad; color: #0f4c6e; }
 .tc-tile.is-selected { outline: 2px solid #1b7aad; outline-offset: 1px; }
 /* Team calendar on a phone: who is away, day by day */
+.tc-agenda-month { margin: 0; padding: 18px 4px 6px; font-size: 13px; font-weight: 600; line-height: 18px; color: #666; }
 .tc-agenda-day { display: flex; align-items: flex-start; gap: 14px; padding: 10px 4px 12px; border-bottom: 1px solid #f0f0f0; }
 .tc-agenda-date { display: flex; flex: none; width: 40px; flex-direction: column; align-items: center; padding-top: 2px; }
 .tc-agenda-weekday { font-size: 12px; line-height: 16px; color: #666; }
@@ -396,7 +399,7 @@
 	.lv-status.is-open { background: rgb(234 179 8 / 0.15); color: #fde68a; }
 	.lv-status.is-approved { background: rgb(43 179 154 / 0.15); color: #99f6e4; }
 	.lv-status.is-rejected, .lv-status.is-cancelled { background: rgb(248 113 113 / 0.15); color: #fecaca; }
-	.tc-agenda-weekday { color: #a3a3a3; }
+	.tc-agenda-weekday, .tc-agenda-month { color: #a3a3a3; }
 	.tc-agenda-day.is-today .tc-agenda-weekday, .tc-agenda-day.is-today .tc-agenda-num { color: #7cc4e8; }
 	.tc-tile { color: #a3a3a3; }
 	.tc-tile.is-free, .hr-swatch.is-free { background: #26282c; color: #6b6b6b; }

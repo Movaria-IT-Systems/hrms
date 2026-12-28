@@ -23,6 +23,16 @@ export const TIME_TRACKING_VIEWS = [
 
 let request = null
 export function loadSetup() {
-	request ||= setup.fetch().catch(() => null)
+	// After a failed request the next navigation tries again.
+	request ||= setup.fetch().catch(() => {
+		request = null
+		return null
+	})
 	return request
+}
+
+// Another user signed in without a page reload.
+export function resetSetup() {
+	setup.reset()
+	request = null
 }

@@ -20,7 +20,7 @@ const STEPS = [
 	{
 		icon: "calendar",
 		title: "Plan the day",
-		text: "Open Team and click the days in your own row. Then choose vacation, sick or home office.",
+		text: "Open Team and click the days in your own row, or press the plus button on a phone. Then choose vacation, sick or home office.",
 		color: "#8a7eb8",
 	},
 	{
@@ -52,13 +52,20 @@ export function knownRoles(roles) {
 const TIME_TRACKING_SECTIONS = ["check-in", "calendar", "projects"]
 
 export function guideSections({ showApprover, showHr, showManager, tracksTime = true }) {
-	return SECTIONS.filter((section) => {
+	const sections = SECTIONS.filter((section) => {
 		if (!tracksTime && TIME_TRACKING_SECTIONS.includes(section.id)) return false
 		if (section.audience === "approver") return showApprover
 		if (section.audience === "hr") return showHr
 		if (section.audience === "manager") return showManager
 		return true
 	})
+	if (tracksTime) return sections
+	return sections.map((section) => ({
+		...section,
+		blocks: section.blocks.map((block) =>
+			block.items ? { ...block, items: block.items.filter((item) => !item.timeTracking) } : block
+		),
+	}))
 }
 
 const SECTIONS = [
@@ -292,15 +299,15 @@ const SECTIONS = [
 					},
 					{
 						lead: "A cell",
-						text: "Vacation, sick, home office, holiday or free. A dashed border is a waiting request, a half coloured tile is a half day. Colleagues see Absent instead of the leave type. The i button explains the colours.",
+						text: "Vacation, sick, home office, holiday or free. A dashed border is a waiting request, a half coloured tile is a half day. Colleagues see Absent instead of the leave type. The i button explains the colours on a computer. A phone lists who is away, day by day.",
 					},
 					{
 						lead: "Months",
-						text: "The chosen month and the next one, side by side. The calendar opens a week before today.",
+						text: "The chosen month and the next one. On a computer the calendar opens a week before today, on a phone the list starts today.",
 					},
 					{
 						lead: "Your row",
-						text: "Tap a day, then the last day of the period, or drag. Then choose vacation, sick or home office. You can open and change only your own requests.",
+						text: "Click a day, then the last day of the period, or drag. Then choose vacation, sick or home office. On a phone, press the plus button instead and choose the kind and the dates. You can open and change only your own requests.",
 					},
 				],
 			},
@@ -364,6 +371,7 @@ const SECTIONS = [
 				items: [
 					{
 						lead: "Target and actual",
+						timeTracking: true,
 						text: "Hours up to today. Later days are on the chart and are not part of the balance.",
 					},
 					{
@@ -376,6 +384,7 @@ const SECTIONS = [
 					},
 					{
 						lead: "Also",
+						timeTracking: true,
 						text: "Missing days, average start and end from your punches, project hours booked against hours worked, and the overtime balance when the ledger is on.",
 					},
 				],
