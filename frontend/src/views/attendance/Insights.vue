@@ -69,7 +69,7 @@
 						</article>
 					</div>
 
-					<section class="rounded-2xl bg-white p-4">
+					<section v-if="tracksTime" class="rounded-2xl bg-white p-4">
 						<div class="flex items-start justify-between gap-3">
 							<div>
 								<h3 class="text-base font-semibold text-gray-900">{{ __("Target and actual") }}</h3>
@@ -154,7 +154,7 @@
 						</div>
 					</section>
 
-					<section v-if="projectSummary" class="rounded-2xl bg-white p-4">
+					<section v-if="tracksTime && projectSummary" class="rounded-2xl bg-white p-4">
 						<div class="flex items-start justify-between gap-3">
 							<div>
 								<h3 class="text-base font-semibold text-gray-900">{{ __("Projects") }}</h3>
@@ -239,7 +239,7 @@
 
 					<section v-if="yearMonths.length" class="rounded-2xl bg-white p-4">
 						<div class="flex items-baseline justify-between gap-3">
-							<h3 class="text-base font-semibold text-gray-900">{{ __("Check-in timeline") }}</h3>
+							<h3 class="text-base font-semibold text-gray-900">{{ tracksTime ? __("Check-in timeline") : __("Your year") }}</h3>
 							<p class="text-xs text-gray-500">{{ timelineCaption }}</p>
 						</div>
 						<div class="mt-3 flex flex-col gap-1">
@@ -270,7 +270,7 @@
 						</div>
 					</section>
 
-					<section v-else-if="insights.data.timeline?.length" class="rounded-2xl bg-white p-4">
+					<section v-else-if="tracksTime && insights.data.timeline?.length" class="rounded-2xl bg-white p-4">
 						<div class="flex items-baseline justify-between gap-3">
 							<h3 class="text-base font-semibold text-gray-900">{{ __("Check-in timeline") }}</h3>
 							<p class="text-xs text-gray-500">{{ timelineCaption }}</p>
@@ -334,11 +334,14 @@ import { useRouter } from "vue-router"
 import { IonPage, IonHeader, IonContent, onIonViewWillEnter } from "@ionic/vue"
 import { createResource, Button, FeatherIcon } from "frappe-ui"
 
+import { tracksTime } from "@/data/timeTracking"
+import { formatDays } from "@/utils/hours"
+
 const __ = inject("$translate")
 const dayjs = inject("$dayjs")
 const router = useRouter()
 
-const span = ref("month")
+const span = ref("year")
 const customFrom = ref("")
 const customTo = ref("")
 const insights = createResource({
@@ -417,33 +420,38 @@ const cards = computed(() => {
 			edge: "border-blue-400",
 		},
 		{
-			label: __("Sick days"),
-			value: formatDays(data.sick),
+			label: __("Sick"),
+			value: data.sick_times === 1 ? __("1 time") : __("{0} times", [data.sick_times || 0]),
 			hint: sickHint(data),
 			edge: "border-red-400",
 		},
 		{
 			label: __("Home office"),
-			value: formatDays(data.home_office),
-			hint: data.home_office_pending
-				? __("{0} waiting", [formatDays(data.home_office_pending)])
-				: __("Approved days"),
+			value: daysText(data.home_office),
+			hint: homeOfficeHint(data),
 			edge: "border-purple-400",
 		},
-		{
-			label: __("Worked days"),
-			value: formatDays(data.worked_days),
-			hint: data.missing_days
-				? __("{0} to fix", [data.missing_days])
-				: __("Nothing to fix"),
-			edge: "border-green-400",
-		},
+		tracksTime.value
+			? {
+					label: __("Worked days"),
+					value: formatDays(data.worked_days),
+					hint: data.missing_days ? __("{0} to fix", [data.missing_days]) : __("Nothing to fix"),
+					edge: "border-green-400",
+				}
+			: {
+					label: __("Vacation taken"),
+					value: daysText(data.vacation_taken),
+					hint: data.vacation_pending
+						? __("{0} waiting", [formatDays(data.vacation_pending)])
+						: __("Approved days"),
+					edge: "border-yellow-400",
+				},
 	]
 })
 
 const extra = computed(() => {
 	const data = insights.data
-	if (!data) return []
+	if (!data || !tracksTime.value) return []
 	const rows = [
 		{ label: __("Vacation taken"), value: formatDays(data.vacation_taken) },
 		{ label: __("Usual check-in"), value: data.average_start || "—" },
@@ -592,11 +600,11 @@ const yearMonths = computed(() => {
 })
 
 const yearLegend = computed(() => [
-	{ label: __("Worked"), class: "year-work-3" },
+	...(tracksTime.value ? [{ label: __("Worked"), class: "year-work-3" }] : []),
 	{ label: __("Home office"), class: "year-home" },
 	{ label: __("Vacation"), class: "year-leave" },
 	{ label: __("Sick"), class: "year-sick" },
-	{ label: __("Missing"), class: "year-missing" },
+	...(tracksTime.value ? [{ label: __("Missing"), class: "year-missing" }] : []),
 	{ label: __("Holiday"), class: "year-holiday" },
 ])
 
@@ -809,9 +817,21 @@ function vacationHint(vacation) {
 	return `${ofAllocated} · ${__("{0} waiting", [formatDays(vacation.pending)])}`
 }
 
+function daysText(value) {
+	return Number(value) === 1 ? __("1 day") : __("{0} days", [formatDays(value)])
+}
+
 function sickHint(data) {
-	if (data.sick_pending) return __("{0} waiting", [formatDays(data.sick_pending)])
-	return __("This period")
+	const days = daysText(data.sick)
+	if (!data.sick_pending) return days
+	return `${days} · ${__("{0} waiting", [formatDays(data.sick_pending)])}`
+}
+
+function homeOfficeHint(data) {
+	const parts = []
+	if (data.home_office_planned) parts.push(__("{0} planned", [formatDays(data.home_office_planned)]))
+	if (data.home_office_pending) parts.push(__("{0} waiting", [formatDays(data.home_office_pending)]))
+	return parts.join(" · ") || __("Taken so far")
 }
 
 function yearDayClass(day) {
@@ -862,13 +882,6 @@ function minutes(value) {
 
 function getDate(value) {
 	return String(value || "").slice(0, 10)
-}
-
-function formatDays(value) {
-	const number = Number(value || 0)
-	if (Number.isInteger(number)) return String(number)
-	const text = number.toFixed(1)
-	return text.endsWith(".0") ? text.slice(0, -2) : text
 }
 
 function formatHours(value, digits = 2) {

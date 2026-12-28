@@ -137,7 +137,7 @@ function datesOf(row) {
 		: `${start.format("D MMM")} – ${end.format("D MMM YYYY")}`
 	const days = Number(row.days || 0)
 	const booked = days.toFixed(1).replace(/\.0$/, "")
-	if (row.kind === "home") return `${when} · ${row.calendar_days}d`
+	if (row.kind === "home") return `${when} · ${days === 1 ? __("1 day") : __("{0} days", [booked])}`
 	return `${when} · ${__("counts as {0} leave days", [booked])}`
 }
 

@@ -1,5 +1,6 @@
 <template>
-	<div class="grid grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-8">
+	<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-8 xl:grid-cols-4">
+		<VacationLeft :vacation="vacation" />
 		<div>
 			<div class="hr-label">{{ __("Overtime balance") }}</div>
 			<div v-if="summary?.overtime_enabled" class="hr-fig" :class="balanceClass(summary.overtime_balance)">
@@ -28,9 +29,12 @@
 <script setup>
 import { computed, inject } from "vue"
 
+import VacationLeft from "@/components/VacationLeft.vue"
 import { formatBalance, formatHours } from "@/utils/hours"
 
 defineProps({
+	// The data of get_my_vacation.
+	vacation: { type: Object, default: null },
 	// The data of get_my_hours_summary, loaded by the page.
 	summary: {
 		type: Object,

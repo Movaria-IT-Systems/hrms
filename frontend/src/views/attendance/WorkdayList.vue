@@ -1,21 +1,13 @@
 <template>
-	<ion-page>
-		<ion-content class="app-shell-content">
-			<div class="hr-page flex min-h-full w-full flex-col">
+	<BaseLayout>
+		<template #body>
+			<div class="hr-page flex w-full flex-col">
 				<div class="hr-wash" aria-hidden="true"><span></span><span></span><span></span></div>
 				<div
-					class="hr-wrap mx-auto grid w-full max-w-[87.5rem] flex-1 grid-cols-1 content-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-10 lg:px-8"
+					class="hr-wrap mx-auto grid w-full max-w-[87.5rem] flex-1 grid-cols-1 content-start gap-6 px-4 py-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-6"
 				>
 					<div class="flex min-w-0 flex-col gap-5">
-						<div class="flex flex-col gap-1">
-							<nav class="hr-crumb" :aria-label="__('Breadcrumb')">
-								<router-link :to="{ name: 'Home' }">{{ __("Home") }}</router-link>
-								<span aria-hidden="true">/</span>
-								<span aria-current="page">{{ __("Workdays") }}</span>
-							</nav>
-							<h1 class="hr-h1">{{ __("Workdays") }}</h1>
-						</div>
-
+						<h1 class="sr-only">{{ __("Workdays") }}</h1>
 						<section class="hr-panel flex flex-col gap-5 px-4 pb-5 pt-4 sm:px-5">
 							<div class="flex flex-wrap items-center justify-between gap-3">
 								<div class="flex items-center gap-1">
@@ -123,7 +115,7 @@
 						</section>
 					</div>
 
-					<aside class="hr-card flex flex-col gap-7 self-start p-6 lg:mt-[82px]">
+					<aside class="hr-card flex flex-col gap-7 self-start p-6">
 						<div class="flex flex-col gap-4">
 							<h2 class="hr-h2">{{ totals.title }}</h2>
 							<div>
@@ -185,26 +177,27 @@
 					</div>
 				</div>
 			</div>
-		</ion-content>
-
-
-		<RequestSheet
-			:open="sheetOpen"
-			:fromDate="range?.start || sheetDate"
-			:toDate="range?.end || sheetDate"
-			:initialKind="sheetKind"
-			@close="sheetOpen = false"
-			@saved="onRequestSaved"
-		/>
-	</ion-page>
+		</template>
+		<template #overlay>
+			<RequestSheet
+				:open="sheetOpen"
+				:fromDate="range?.start || sheetDate"
+				:toDate="range?.end || sheetDate"
+				:initialKind="sheetKind"
+				@close="sheetOpen = false"
+				@saved="onRequestSaved"
+			/>
+		</template>
+	</BaseLayout>
 </template>
 
 <script setup>
 import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from "vue"
 import { useRoute, useRouter } from "vue-router"
-import { IonPage, IonContent, onIonViewWillEnter } from "@ionic/vue"
+import { onIonViewWillEnter } from "@ionic/vue"
 import { createResource, FeatherIcon, toast } from "frappe-ui"
 
+import BaseLayout from "@/components/BaseLayout.vue"
 import RequestSheet from "@/components/RequestSheet.vue"
 import MonthPicker from "@/components/MonthPicker.vue"
 import { dayLook } from "@/utils/dayKinds"

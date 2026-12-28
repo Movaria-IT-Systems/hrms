@@ -7,7 +7,17 @@
 					class="hr-wrap mx-auto grid w-full max-w-[75rem] grid-cols-1 items-start gap-6 px-4 py-6 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-12 lg:px-6 lg:py-8"
 				>
 					<section class="hr-card flex min-w-0 flex-col gap-9 p-5 sm:p-8" :aria-label="__('Your day')">
-						<CheckInPanel ref="checkinPanel" @changed="refreshHours">
+						<div>
+							<p class="hr-muted m-0 mb-1.5 text-sm">{{ now.format("dddd, D MMMM YYYY") }}</p>
+							<h1 class="hr-h1 hr-h1-lg">{{ greeting }}</h1>
+						</div>
+						<TimeOffPanel
+							v-if="tracksTime === false"
+							:vacation="vacation.data"
+							:requests="myRequests.data || []"
+							@changed="onRequestChanged"
+						/>
+						<CheckInPanel v-if="tracksTime" ref="checkinPanel" @changed="refreshHours">
 							<template #today>
 								<div class="hr-label">{{ __("Today") }}</div>
 								<div class="flex items-baseline gap-2.5">
@@ -28,8 +38,8 @@
 								</div>
 							</template>
 						</CheckInPanel>
-						<HoursSummary :summary="summary.data" />
-						<WeekStrip ref="week" :missing-days="Number(summary.data?.missing_days || 0)" />
+						<HoursSummary v-if="tracksTime" :summary="summary.data" :vacation="vacation.data" />
+						<WeekStrip v-if="tracksTime" ref="week" :missing-days="Number(summary.data?.missing_days || 0)" />
 					</section>
 					<div class="flex min-w-0 flex-col gap-6">
 						<TeamTodayCard ref="teamCard" />
@@ -42,12 +52,13 @@
 </template>
 
 <script setup>
-import { computed, inject, markRaw, onBeforeUnmount, ref } from "vue"
+import { computed, inject, markRaw, onBeforeUnmount, ref, watch } from "vue"
 import { onIonViewWillEnter, onIonViewWillLeave } from "@ionic/vue"
 import { createResource } from "frappe-ui"
 
 import CheckInPanel from "@/components/CheckInPanel.vue"
 import HoursSummary from "@/components/HoursSummary.vue"
+import TimeOffPanel from "@/components/TimeOffPanel.vue"
 import WeekStrip from "@/components/WeekStrip.vue"
 import { formatHours } from "@/utils/hours"
 import QuickLinks from "@/components/QuickLinks.vue"
@@ -61,8 +72,12 @@ import InsightsIcon from "@/components/icons/InsightsIcon.vue"
 import OrganigramIcon from "@/components/icons/OrganigramIcon.vue"
 import GuideIcon from "@/components/icons/GuideIcon.vue"
 import { typeBadges } from "@/utils/dayKinds"
+import { tracksTime } from "@/data/timeTracking"
 
 const __ = inject("$translate")
+const dayjs = inject("$dayjs")
+const employee = inject("$employee")
+const now = ref(dayjs())
 const week = ref(null)
 const checkinPanel = ref(null)
 const teamCard = ref(null)
@@ -78,9 +93,23 @@ const myRequests = createResource({
 	auto: true,
 })
 
+const vacation = createResource({
+	url: "hr_addon.api.insights.get_my_vacation",
+	auto: true,
+})
+
 const summary = createResource({
 	url: "hr_addon.api.employee_app.get_my_hours_summary",
-	auto: true,
+})
+watch(tracksTime, (tracks) => tracks && !summary.loading && summary.reload(), { immediate: true })
+
+// Greets by the time of day, without an emoji.
+const greeting = computed(() => {
+	const hour = now.value.hour()
+	const name = employee?.data?.first_name || ""
+	if (hour < 12) return __("Good morning, {0}", [name])
+	if (hour < 18) return __("Good afternoon, {0}", [name])
+	return __("Good evening, {0}", [name])
 })
 
 const todayPercent = computed(() => {
@@ -90,11 +119,19 @@ const todayPercent = computed(() => {
 })
 
 function refreshHours() {
-	summary.reload()
+	now.value = dayjs()
+	if (tracksTime.value) summary.reload()
+	vacation.reload()
 	week.value?.reload()
 	teamCard.value?.reload()
 	pendingApprovals.reload()
 	myRequests.reload()
+}
+
+function onRequestChanged() {
+	vacation.reload()
+	myRequests.reload()
+	teamCard.value?.reload({ force: true })
 }
 
 // Punches also come from the terminal and other devices, and the live socket
@@ -151,6 +188,7 @@ const quickLinks = computed(() => [
 		icon: markRaw(ProjectIcon),
 		title: __("Project hours"),
 		route: "ProjectHoursView",
+		timeTracking: true,
 	},
 	{
 		icon: markRaw(LeaveIcon),
@@ -161,6 +199,7 @@ const quickLinks = computed(() => [
 		icon: markRaw(AttendanceIcon),
 		title: __("Request Attendance"),
 		route: "AttendanceRequestFormView",
+		timeTracking: true,
 	},
 	{
 		icon: markRaw(ShiftIcon),
@@ -189,7 +228,7 @@ const GROUPS = [
 const quickLinkGroups = computed(() =>
 	GROUPS.map((group) => ({
 		title: __(group.title),
-		items: quickLinks.value.filter((link) => group.routes.includes(link.route)),
+		items: quickLinks.value.filter((link) => group.routes.includes(link.route) && (!link.timeTracking || tracksTime.value)),
 	}))
 )
 </script>

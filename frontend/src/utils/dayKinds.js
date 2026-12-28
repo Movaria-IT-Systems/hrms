@@ -46,7 +46,7 @@ export function requestOnDay(day) {
 		return {
 			kind: day.leave.illness ? "sick" : "leave",
 			pending: day.leave.docstatus === 0,
-			halfDay: day.status === "Half Day",
+			halfDay: day.status === "Half Day" || Boolean(day.leave.half_day),
 		}
 	}
 	if (day.home_office && !["Missing", "Absent"].includes(day.status)) {
@@ -83,6 +83,10 @@ export function dayLook(day) {
 	}
 	if (day.status === "Holiday") return { kind: "holiday", label: "Public holiday", hours }
 	if (day.needs_attention) {
+		// Home office does not replace the check-in of someone who records time.
+		if (day.home_office?.docstatus === 1 && day.status === "Missing") {
+			return { kind: "missing", label: "Home office, no check-in", hours }
+		}
 		return { kind: "missing", label: ATTENTION_LABELS[day.status] || "No check-in", hours }
 	}
 	if (hours > 0) return { kind: "worked", label: "", hours }

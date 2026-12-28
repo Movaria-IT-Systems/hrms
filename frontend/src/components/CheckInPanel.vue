@@ -1,10 +1,5 @@
 <template>
 	<div class="flex w-full flex-col gap-9">
-		<div>
-			<p class="hr-muted m-0 mb-1.5 text-sm">{{ dayjs().format("dddd, D MMMM YYYY") }}</p>
-			<h1 class="hr-h1 hr-h1-lg">{{ greeting }}</h1>
-		</div>
-
 		<div class="flex flex-col gap-3.5">
 			<div class="flex flex-wrap items-end justify-between gap-4">
 				<div class="min-w-0">
@@ -162,15 +157,6 @@ const lastLogType = computed(() => {
 const forgotCheckout = computed(() => {
 	if (lastLog.value?.log_type !== "IN") return false
 	return now.value.diff(dayjs(lastLog.value.time), "hour", true) >= OPEN_SHIFT_HOURS
-})
-
-// Greets by the time of day, without an emoji.
-const greeting = computed(() => {
-	const hour = now.value.hour()
-	const name = employee?.data?.first_name || ""
-	if (hour < 12) return __("Good morning, {0}", [name])
-	if (hour < 18) return __("Good afternoon, {0}", [name])
-	return __("Good evening, {0}", [name])
 })
 
 const checkedIn = computed(() => lastLog.value?.log_type === "IN" && !forgotCheckout.value)

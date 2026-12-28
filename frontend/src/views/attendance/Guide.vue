@@ -125,6 +125,7 @@ import { IonPage, IonHeader, IonContent } from "@ionic/vue"
 import { Button, FeatherIcon, createResource } from "frappe-ui"
 
 import { guideSections, guideSteps, knownRoles } from "@/utils/guide"
+import { tracksTime } from "@/data/timeTracking"
 
 const __ = inject("$translate")
 const user = inject("$user")
@@ -155,13 +156,14 @@ const showApprover = computed(
 
 const sections = computed(() =>
 	guideSections({
+		tracksTime: tracksTime.value !== false,
 		showApprover: showApprover.value,
 		showHr: showHr.value,
 		showManager: showManager.value,
 	})
 )
 const toc = computed(() => sections.value.map((section) => ({ id: section.id, title: section.title, audience: section.audience })))
-const steps = computed(() => guideSteps(showApprover.value))
+const steps = computed(() => guideSteps(showApprover.value, tracksTime.value !== false))
 const roleLine = computed(() => roles.value.length > 0)
 
 const scopeLine = computed(() => {

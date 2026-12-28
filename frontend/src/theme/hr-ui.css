@@ -48,6 +48,13 @@
 .hr-crumb { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; color: #666; }
 .hr-crumb a { color: #1b7aad; font-weight: 500; }
 
+/* Main pages in the header, from tablet width on. Phones keep the tab bar. */
+.hr-topnav { align-items: center; gap: 2px; margin-left: 12px; }
+.hr-topnav a { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px; border-radius: 4px; color: #cbd5e1; font-size: 14px; font-weight: 500; white-space: nowrap; }
+.hr-topnav a:hover { background: rgb(255 255 255 / 0.08); color: #fff; }
+.hr-topnav a.is-active { background: rgb(48 155 209 / 0.28); color: #fff; }
+.hr-topnav a:focus-visible { outline: 2px solid #7cc4e8; outline-offset: 1px; }
+
 /* Buttons */
 .hr-btn {
 	display: inline-flex;
@@ -164,51 +171,94 @@
 .hr-actionbar .hr-actionbar-hint { color: #b8c7d6; font-size: 13px; }
 
 /* Team calendar */
-.tc-select { height: 36px; border: 1px solid #8a8a8a; border-radius: 4px; background: #fff; padding: 0 32px 0 12px; font-size: 14px; color: #171717; }
-.tc-name { position: sticky; left: 0; z-index: 10; background: #fff; }
+/* One toolbar, then the grid up to the edges of the window. The grid scrolls inside
+   itself: the names stay on the left, months and days on top. */
+.tc-page { --tc-bg: #fff; --tc-line: #ececec; --tc-week: #dcdfe4; position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; background: var(--tc-bg); color: #171717; }
+.tc-toolbar { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 16px; border-bottom: 1px solid var(--tc-line); background: #f3f7fa; }
+.tc-toolbar .hr-monthpick { height: 36px; }
+.tc-toolbar .hr-monthpick button { width: 34px; }
+.tc-toolbar .hr-monthpick .hr-monthpick-label { width: auto; min-width: 9.5rem; font-size: 15px; }
+.tc-filter { position: relative; display: inline-flex; align-items: center; color: #1b7aad; }
+.tc-filter svg { position: absolute; left: 10px; pointer-events: none; }
+.tc-filter select { height: 36px; max-width: 13rem; padding: 0 30px 0 32px; border: 0; border-radius: 4px; background-color: transparent; color: #171717; font-size: 14px; font-weight: 500; text-overflow: ellipsis; cursor: pointer; }
+.tc-filter select:hover { background-color: rgb(15 23 42 / 0.05); }
+.tc-filter.is-set select { background-color: #e6f2f9; color: #0f4c6e; }
+.tc-filter select:focus-visible { outline: 2px solid #309bd1; outline-offset: 2px; }
+.tc-toolbar-end { display: flex; margin-left: auto; align-items: center; gap: 4px; }
+@media (max-width: 767px) {
+	/* Two rows: filter and absent today, then the month and the plan button. */
+	.tc-toolbar { gap: 6px 4px; padding: 8px 12px; }
+	.tc-toolbar-end { display: contents; }
+	.tc-toolbar .tc-filter { order: 1; }
+	.tc-toolbar .tc-absent { order: 2; margin-left: auto; }
+	.tc-toolbar > div:not(.tc-toolbar-end) { order: 3; }
+	.tc-toolbar .tc-plan { order: 4; margin-left: auto; padding: 0 12px; }
+	.tc-toolbar .hr-btn-today { padding: 0 8px; }
+	.tc-toolbar .hr-monthpick .hr-monthpick-label { min-width: 7.5rem; padding: 0 4px; font-size: 14px; }
+}
+.tc-count { font-weight: 600; color: #1b7aad; }
+.tc-legend { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; display: flex; width: 17rem; flex-direction: column; gap: 14px; padding: 16px; border-radius: 4px; background: #fff; box-shadow: 0 12px 32px rgb(15 23 42 / 0.16), 0 0 0 1px rgb(15 23 42 / 0.06); }
+.tc-scroll { flex: 1; min-height: 0; overflow: auto; user-select: none; overscroll-behavior: contain; transition: opacity 0.15s; }
+.tc-scroll.is-loading { opacity: 0.6; }
+.tc-actions { position: absolute; left: 0; right: 0; bottom: 16px; z-index: 30; display: flex; justify-content: center; padding: 0 16px; pointer-events: none; }
+.tc-actions > * { pointer-events: auto; }
+
+.tc-table { table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+.tc-table th { font-weight: 400; }
+.tc-name-col { width: 216px; }
+.tc-name { position: sticky; left: 0; z-index: 10; padding: 0 10px 0 16px; background: var(--tc-bg); text-align: left; box-shadow: inset -1px 0 var(--tc-line); }
+.tc-table thead th { position: sticky; z-index: 15; background: var(--tc-bg); }
+.tc-table thead .tc-name { z-index: 20; }
+.tc-months th { top: 0; height: 26px; text-align: left; vertical-align: bottom; font-size: 12px; line-height: 16px; color: #666; }
+.tc-months th span { position: sticky; left: 226px; padding: 0 8px; white-space: nowrap; }
+.tc-months th + th + th { box-shadow: inset 1px 0 var(--tc-week); }
+.tc-days th { top: 26px; height: 44px; border-bottom: 1px solid var(--tc-line); text-align: center; }
+.tc-days .tc-name { text-align: left; font-size: 12px; color: #666; }
+.tc-weekday { display: block; font-size: 11px; line-height: 14px; color: #666; }
+.tc-daynum { display: inline-flex; min-width: 26px; height: 20px; align-items: center; justify-content: center; border-radius: 4px; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tc-days th.is-off .tc-weekday, .tc-days th.is-off .tc-daynum { color: #9a9a9a; }
+.tc-days th.is-today .tc-weekday { color: #1b7aad; }
+.tc-days th.is-today .tc-daynum { background: #1b7aad; color: #fff; }
+.tc-table tbody .is-mine > * { border-bottom: 1px solid var(--tc-week); }
+.tc-table tbody tr:hover .tc-name { background: #f3f7fa; }
+
 .tc-avatar { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 500; flex: none; background: #f0f0f0; color: #555; }
 .tc-avatar.is-me { background: #1b7aad; color: #fff; }
-.tc-row > td { border-bottom: 1px solid #f2f2f2; }
-.tc-head-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.tc-head-num.is-today { background: #1b7aad; color: #fff; }
-.tc-table { table-layout: fixed; }
-.tc-name-col { width: 240px; }
 .tc-avatar img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
-.tc-avatar-lg { width: 36px; height: 36px; font-size: 13px; }
-/* Weekend and today run as shaded columns through the whole grid. */
-.tc-col-head.is-off, .tc-cell.is-off { background: #f6f7f9; }
-.tc-col-head.is-today, .tc-cell.is-today { background: #eef6fb; }
-.tc-cell { height: 56px; padding: 0 2px; }
+.tc-avatar-lg { width: 32px; height: 32px; font-size: 12px; }
+
+.tc-cell { height: 42px; padding: 0 2px; }
+.tc-cell.is-week, .tc-days th.is-week { box-shadow: inset 1px 0 var(--tc-line); }
+.tc-cell.is-month, .tc-days th.is-month { box-shadow: inset 1px 0 var(--tc-week); }
+.tc-cell.is-today, .tc-days th.is-today { box-shadow: inset 2px 0 #1b7aad; }
+.tc-cell.is-week, .tc-cell.is-month, .tc-cell.is-today { padding-left: 4px; }
 .tc-cell.join-l { padding-left: 0; }
 .tc-cell.join-r { padding-right: 0; }
 .tc-cell.join-l .tc-tile { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; }
 .tc-cell.join-r .tc-tile { border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-width: 0; }
-.tc-cell.is-off .tc-tile.is-weekend { background: transparent; }
-/* A weekend inside an absence: the bar runs through, faded like any off day. */
-.tc-cell.is-bridge .tc-tile { color: transparent !important; }
+/* A weekend inside an absence: the bar runs through, faded. */
+.tc-cell.is-bridge .tc-tile { color: transparent !important; opacity: 0.45; }
 .tc-tile {
 	width: 100%;
-	height: 36px;
+	height: 32px;
 	margin: 0;
 	border-radius: 4px;
 	border: 1px solid transparent;
-	display: inline-flex;
+	display: flex;
 	align-items: center;
 	justify-content: center;
 	font-size: 12px;
 	line-height: 14px;
 	font-weight: 400;
 	font-variant-numeric: tabular-nums;
-	color: #b0b0b0;
+	color: #8a8a8a;
 	background: transparent;
 }
-.tc-tile.is-weekend { background: #f3f4f6; }
-.tc-tile.is-off-day { opacity: 0.4; }
+.tc-tile.is-free { background: #f1f2f4; color: #a8a8a8; }
 .tc-tile.is-missing { color: #c2410c; }
 .tc-tile.is-mine { cursor: pointer; }
 .tc-tile.is-mine:hover { outline: 2px solid #1b7aad; outline-offset: 1px; }
-.tc-tile.is-picked { background: #cfe6f4; border-color: #1b7aad; color: #0f4c6e; opacity: 1; }
-.tc-tile.is-selected { outline: 2px solid #1b7aad; outline-offset: 1px; }
+.tc-tile:focus-visible { outline: 2px solid #309bd1; outline-offset: 1px; }
 .tc-tile.k-leave, .hr-swatch.k-leave, .wd-tile.k-leave { background: #eab308; color: #fff; }
 .tc-tile.k-sick, .hr-swatch.k-sick, .wd-tile.k-sick { background: #f87171; color: #fff; }
 .tc-tile.k-home, .hr-swatch.k-home, .wd-tile.k-home { background: #2bb39a; color: #fff; }
@@ -219,6 +269,17 @@
 .tc-tile.k-sick.is-pending, .wd-tile.k-sick.is-pending { background: #fef2f2; border-color: #f87171; color: #b91c1c; }
 .tc-tile.k-home.is-pending, .wd-tile.k-home.is-pending { background: #ecfbf7; border-color: #2bb39a; color: #0f766e; }
 .tc-tile.k-absent.is-pending { background: #f1f5f9; border-color: #64748b; color: #475569; }
+/* Half a day: half the tile, with the number kept. */
+.tc-tile.is-half { --half: #eab308; background: linear-gradient(90deg, var(--half) 50%, transparent 50%) border-box; color: #171717; }
+.tc-tile.is-half.k-sick { --half: #f87171; }
+.tc-tile.is-half.k-home { --half: #2bb39a; }
+.tc-tile.is-half.k-absent { --half: #94a3b8; }
+.tc-tile.is-half.is-pending { --half: #fef08a; color: #171717; }
+.tc-tile.is-half.is-pending.k-sick { --half: #fecaca; }
+.tc-tile.is-half.is-pending.k-home { --half: #a7ecdd; }
+.tc-tile.is-half.is-pending.k-absent { --half: #cbd5e1; }
+.tc-tile.is-picked, .tc-tile.is-picked.is-half { background: #cfe6f4; border-color: #1b7aad; color: #0f4c6e; }
+.tc-tile.is-selected { outline: 2px solid #1b7aad; outline-offset: 1px; }
 /* Team calendar on a phone: who is away, day by day */
 .tc-agenda-day { display: flex; align-items: flex-start; gap: 14px; padding: 10px 4px 12px; border-bottom: 1px solid #f0f0f0; }
 .tc-agenda-date { display: flex; flex: none; width: 40px; flex-direction: column; align-items: center; padding-top: 2px; }
@@ -227,7 +288,7 @@
 .tc-agenda-day.is-today .tc-agenda-weekday, .tc-agenda-day.is-today .tc-agenda-num { color: #1b7aad; }
 .tc-agenda-person { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; border: 0; background: transparent; color: inherit; cursor: pointer; }
 .hr-swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid transparent; flex: none; }
-.hr-swatch.is-weekend { background: #f3f4f6; }
+.hr-swatch.is-free { background: #e4e6ea; }
 .hr-swatch.is-missing { background: #fff1e6; }
 .hr-swatch.is-hours { width: 16px; height: 3px; border: 0; border-radius: 0; background: #1b7aad; }
 .hr-legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; line-height: 18px; color: #555; }
@@ -308,12 +369,26 @@
 	.tt-kind.k-sick.is-pending { color: #fecaca; }
 	.tt-kind.k-home.is-pending { color: #99f6e4; }
 	.tt-kind.k-absent.is-pending { color: #cbd5e1; }
-	.tc-select { background: #111827; border-color: #4b5563; color: #f4f4f5; }
-	.tc-name { background: #171717; }
+	.tc-page { --tc-bg: #171717; --tc-line: #2a2a2a; --tc-week: #3d3d3d; color: #f4f4f5; }
+	.tc-toolbar { background: #1c2127; }
+	.tc-filter, .tc-count, .tc-days th.is-today .tc-weekday { color: #7cc4e8; }
+	.tc-filter select { color: #f4f4f5; }
+	.tc-filter select option { background: #1f1f1f; }
+	.tc-filter select:hover { background-color: rgb(255 255 255 / 0.06); }
+	.tc-filter.is-set select { background-color: rgb(48 155 209 / 0.25); color: #fff; }
+	.tc-legend { background: #1f1f1f; box-shadow: 0 12px 32px rgb(0 0 0 / 0.5), 0 0 0 1px #333; }
+	.tc-months th, .tc-weekday, .tc-days .tc-name { color: #a3a3a3; }
+	.tc-table tbody tr:hover .tc-name { background: #1f252b; }
+	.tc-tile.is-half, .tc-tile.is-half.is-pending { color: #f4f4f5; }
+	.tc-tile.is-half { --half: #a16207; }
+	.tc-tile.is-half.k-sick { --half: #b91c1c; }
+	.tc-tile.is-half.k-home { --half: #0f766e; }
+	.tc-tile.is-half.k-absent { --half: #64748b; }
+	.tc-tile.is-half.is-pending { --half: rgb(234 179 8 / 0.35); }
+	.tc-tile.is-half.is-pending.k-sick { --half: rgb(248 113 113 / 0.35); }
+	.tc-tile.is-half.is-pending.k-home { --half: rgb(43 179 154 / 0.35); }
+	.tc-tile.is-half.is-pending.k-absent { --half: rgb(100 116 139 / 0.45); }
 	.tc-avatar { background: #2a2a2a; color: #e5e5e5; }
-	.tc-row > td { border-bottom-color: #262626; }
-	.tc-col-head.is-off, .tc-cell.is-off { background: #1d2026; }
-	.tc-col-head.is-today, .tc-cell.is-today { background: rgb(48 155 209 / 0.12); }
 	.tc-agenda-day { border-bottom-color: #262626; }
 	.lv-row, .lv-holiday { border-bottom-color: #262626; }
 	.lv-row:hover { background: rgb(255 255 255 / 0.04); }
@@ -323,16 +398,15 @@
 	.lv-status.is-rejected, .lv-status.is-cancelled { background: rgb(248 113 113 / 0.15); color: #fecaca; }
 	.tc-agenda-weekday { color: #a3a3a3; }
 	.tc-agenda-day.is-today .tc-agenda-weekday, .tc-agenda-day.is-today .tc-agenda-num { color: #7cc4e8; }
-	.tc-head-num.is-today { background: #309bd1; }
-	.tc-tile { color: #737373; }
-	.tc-tile.is-weekend, .hr-swatch.is-weekend { background: #242a33; }
+	.tc-tile { color: #a3a3a3; }
+	.tc-tile.is-free, .hr-swatch.is-free { background: #26282c; color: #6b6b6b; }
 	.tc-tile.is-missing { color: #fb923c; }
 	.tc-tile.k-holiday, .hr-swatch.k-holiday, .wd-tile.k-holiday { background: #3a3a3a; color: #d4d4d4; }
 	.tc-tile.k-leave.is-pending, .hr-swatch.k-leave.is-pending, .wd-tile.k-leave.is-pending { background: rgb(234 179 8 / 0.15); color: #fde68a; }
 	.tc-tile.k-sick.is-pending, .wd-tile.k-sick.is-pending { background: rgb(248 113 113 / 0.15); color: #fecaca; }
 	.tc-tile.k-home.is-pending, .wd-tile.k-home.is-pending { background: rgb(43 179 154 / 0.15); color: #99f6e4; }
 	.tc-tile.k-absent.is-pending { background: rgb(100 116 139 / 0.2); color: #cbd5e1; }
-	.tc-tile.is-picked { background: rgb(48 155 209 / 0.35); color: #fff; }
+	.tc-tile.is-picked, .tc-tile.is-picked.is-half { background: rgb(48 155 209 / 0.35); color: #fff; }
 	.hr-swatch.is-missing { background: rgb(251 146 60 / 0.25); }
 	.wd-grid { background: #2e2e2e; border-color: #2e2e2e; }
 	.wd-blank { background: #1c1c1c; }

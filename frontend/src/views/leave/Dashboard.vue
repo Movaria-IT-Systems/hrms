@@ -21,10 +21,10 @@
 								</div>
 							</div>
 							<div class="flex flex-wrap gap-2">
-								<router-link :to="{ name: 'LeaveApplicationFormView' }" class="hr-btn hr-btn-primary hr-btn-lg">
+								<button type="button" class="hr-btn hr-btn-primary hr-btn-lg" @click="sheetOpen = true">
 									<FeatherIcon name="plus" class="h-[18px] w-[18px]" />
 									{{ __("Request leave") }}
-								</router-link>
+								</button>
 								<router-link :to="{ name: 'TeamCalendarView' }" class="hr-btn hr-btn-outline hr-btn-lg">
 									<FeatherIcon name="users" class="h-[18px] w-[18px]" />
 									{{ __("Team calendar") }}
@@ -92,15 +92,19 @@
 				</div>
 			</div>
 		</template>
+		<template #overlay>
+			<RequestSheet :open="sheetOpen" @close="sheetOpen = false" @saved="onSaved" />
+		</template>
 	</BaseLayout>
 </template>
 
 <script setup>
-import { computed, inject } from "vue"
+import { computed, inject, ref } from "vue"
 import { createResource, FeatherIcon } from "frappe-ui"
 import { onIonViewWillEnter } from "@ionic/vue"
 
 import BaseLayout from "@/components/BaseLayout.vue"
+import RequestSheet from "@/components/RequestSheet.vue"
 import { leaveBalance, myLeaves, vacationDaysLeft } from "@/data/leaves"
 
 const __ = inject("$translate")
@@ -160,6 +164,14 @@ const holidays = createResource({
 const upcomingHolidays = computed(() =>
 	(holidays.data || []).filter((holiday) => dayjs(holiday.holiday_date).isAfter(dayjs(), "day")).slice(0, 6)
 )
+
+const sheetOpen = ref(false)
+
+function onSaved() {
+	sheetOpen.value = false
+	myLeaves.reload()
+	leaveBalance.reload()
+}
 
 onIonViewWillEnter(() => {
 	myLeaves.reload()

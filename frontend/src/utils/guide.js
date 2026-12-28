@@ -20,7 +20,7 @@ const STEPS = [
 	{
 		icon: "calendar",
 		title: "Plan the day",
-		text: "Open the workday calendar. Past days: fix punches. Future days: vacation, sick or home office.",
+		text: "Open Team and click the days in your own row. Then choose vacation, sick or home office.",
 		color: "#8a7eb8",
 	},
 	{
@@ -38,8 +38,9 @@ const APPROVER_STEP = {
 	color: "#079455",
 }
 
-export function guideSteps(showApprover) {
-	return showApprover ? [STEPS[0], STEPS[1], APPROVER_STEP] : STEPS
+export function guideSteps(showApprover, tracksTime = true) {
+	const steps = showApprover ? [STEPS[0], STEPS[1], APPROVER_STEP] : STEPS
+	return tracksTime ? steps : steps.slice(1)
 }
 
 export function knownRoles(roles) {
@@ -47,8 +48,12 @@ export function knownRoles(roles) {
 	return KNOWN_ROLES.filter((role) => have.has(role))
 }
 
-export function guideSections({ showApprover, showHr, showManager }) {
+// Sections about check-ins and hours, hidden while HR has turned time tracking off.
+const TIME_TRACKING_SECTIONS = ["check-in", "calendar", "projects"]
+
+export function guideSections({ showApprover, showHr, showManager, tracksTime = true }) {
 	return SECTIONS.filter((section) => {
+		if (!tracksTime && TIME_TRACKING_SECTIONS.includes(section.id)) return false
 		if (section.audience === "approver") return showApprover
 		if (section.audience === "hr") return showHr
 		if (section.audience === "manager") return showManager
@@ -71,7 +76,7 @@ const SECTIONS = [
 					},
 					{
 						lead: "Hours",
-						text: "Today, this month and this year come from your Workday documents. Target hours come from Weekly Working Hours. Open workday calendar is on that card.",
+						text: "Today, this month and this year come from your Workday documents. Target hours come from Weekly Working Hours.",
 					},
 					{
 						lead: "When a day counts",
@@ -92,7 +97,7 @@ const SECTIONS = [
 		blocks: [
 			{
 				type: "p",
-				text: "Open it from the hours card on Home. It covers the past and 12 months ahead. A past working day with no check-in and no leave is marked missing.",
+				text: "Open Workdays. It covers the past and 12 months ahead. A past working day with no check-in and no leave is marked missing.",
 			},
 			{
 				type: "ul",
@@ -132,7 +137,7 @@ const SECTIONS = [
 		blocks: [
 			{
 				type: "p",
-				text: "A Leave Application. Any leave type whose name does not contain sick, illness, krank, maladie or medical is shown as vacation.",
+				text: "Home shows the days you have left this year. A request is a Leave Application. Any leave type whose name does not contain sick, illness, krank, maladie or medical is shown as vacation.",
 			},
 			{
 				type: "ul",
@@ -156,6 +161,10 @@ const SECTIONS = [
 					{
 						lead: "Half day",
 						text: "One half day on the request, on the date you pick.",
+					},
+					{
+						lead: "Over New Year",
+						text: "The app sends two requests, one for each year's vacation. Both need a decision. HR must have allocated the new year first.",
 					},
 					{
 						lead: "No allocation",
@@ -186,8 +195,16 @@ const SECTIONS = [
 						text: "Draft, same approver, same approval. Nothing is approved automatically. The balance moves only when the request is submitted as Approved.",
 					},
 					{
-						lead: "Visible to the company",
-						text: "The team calendar shows the leave type. It is not anonymised.",
+						lead: "No allocation needed",
+						text: "Sick is always offered when the sick leave type allows a negative balance. It never reduces your vacation.",
+					},
+					{
+						lead: "Sick on a home office day",
+						text: "Report it as usual. The day then counts as sick, not as home office.",
+					},
+					{
+						lead: "Who sees it",
+						text: "You, HR and your leave approver. Colleagues only see Absent in the team calendar.",
 					},
 				],
 			},
@@ -275,7 +292,11 @@ const SECTIONS = [
 					},
 					{
 						lead: "A cell",
-						text: "Work, vacation, sick, home office, holiday, missing or free. A waiting request is marked as pending. The leave type is visible.",
+						text: "Vacation, sick, home office, holiday or free. A dashed border is a waiting request, a half coloured tile is a half day. Colleagues see Absent instead of the leave type. The i button explains the colours.",
+					},
+					{
+						lead: "Months",
+						text: "The chosen month and the next one, side by side. The calendar opens a week before today.",
 					},
 					{
 						lead: "Your row",
@@ -347,11 +368,11 @@ const SECTIONS = [
 					},
 					{
 						lead: "Vacation and sick",
-						text: "Taken in the period, still waiting, and remaining from your Leave Allocation.",
+						text: "Vacation left, and how often you were sick with the number of days. Reports with no working day between them count as one time.",
 					},
 					{
 						lead: "Home office",
-						text: "Days in the period, including days still waiting. There is no remaining balance.",
+						text: "Working days taken so far. Planned and waiting days are listed separately. A day you were sick does not count.",
 					},
 					{
 						lead: "Also",
@@ -638,8 +659,12 @@ const SECTIONS = [
 						text: "On the employee, or as the first Leave Approver of the department. Saving the employee adds the Leave Approver role. A role profile removes it again on the next save of the user unless the role is in the profile.",
 					},
 					{
+						lead: "Time Tracking",
+						text: "A check box on the employee, on by default. Off: no check-in, workdays, hours or overtime. Vacation, sick and home office stay. HR Manager, HR User and System Manager can change it, also for several employees at once from the employee list.",
+					},
+					{
 						lead: "Weekly Working Hours",
-						text: "Submitted, covering the period, one row per weekday. Working days have the target hours. Saturday and Sunday have 0 hours, otherwise an empty weekend is not a free day.",
+						text: "Without them, Monday to Friday count as working days. Submitted, covering the period, one row per weekday. Working days have the target hours. Saturday and Sunday have 0 hours, otherwise an empty weekend is not a free day.",
 					},
 					{
 						lead: "Leave type, period, allocation",
