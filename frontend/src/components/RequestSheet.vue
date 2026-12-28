@@ -401,6 +401,10 @@ watch(loading, (value) => {
 	if (!value) previewLeaveDays()
 })
 
+watch(toDate, () => {
+	if (rangeDates.value.length && !rangeDates.value.includes(halfDayDate.value)) halfDayDate.value = fromDate.value
+})
+
 watch(fromDate, (value, previous) => {
 	if (!value) return
 	if (!toDate.value || toDate.value < value) toDate.value = value

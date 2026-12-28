@@ -19,6 +19,7 @@ import { IonicVue } from "@ionic/vue"
 import { session } from "@/data/session"
 import { userResource } from "@/data/user"
 import { employeeResource } from "@/data/employee"
+import { loadSetup, TIME_TRACKING_VIEWS, tracksTime } from "@/data/timeTracking"
 
 import dayjs from "@/utils/dayjs"
 import getIonicConfig from "@/utils/ionicConfig"
@@ -155,7 +156,11 @@ router.beforeEach(async (to, _, next) => {
 		} else if (["Login", "ForgotPassword"].includes(to.name)) {
 			next({ name: "Home" })
 		} else {
-			next()
+			// Refreshed at every start, so a switch by HR shows after a reload.
+			const loading = loadSetup()
+			if (TIME_TRACKING_VIEWS.includes(to.name)) await loading
+			if (TIME_TRACKING_VIEWS.includes(to.name) && !tracksTime.value) next({ name: "Home" })
+			else next()
 		}
 	} else {
 		next()
