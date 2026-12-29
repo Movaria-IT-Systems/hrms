@@ -80,23 +80,33 @@
 					<p v-if="errorFor === row.name" class="text-sm text-red-700">{{ errorMessage }}</p>
 
 					<div class="flex flex-wrap gap-2">
-						<Button variant="solid" :loading="busy === row.name" @click="choose(row, 'approve')">
+						<button
+							type="button"
+							class="hr-btn hr-btn-primary"
+							:disabled="busy === row.name"
+							@click="choose(row, 'approve')"
+						>
 							{{ __("Approve") }}
-						</Button>
-						<Button
+						</button>
+						<button
 							v-if="confirming !== row.name"
-							variant="outline"
-							theme="red"
+							type="button"
+							class="hr-btn hr-btn-danger"
 							:disabled="busy === row.name"
 							@click="confirming = row.name"
 						>
 							{{ __("Reject") }}
-						</Button>
+						</button>
 						<template v-else>
-							<Button variant="solid" theme="red" :loading="busy === row.name" @click="choose(row, 'reject')">
+							<button
+								type="button"
+								class="hr-btn hr-btn-danger-solid"
+								:disabled="busy === row.name"
+								@click="choose(row, 'reject')"
+							>
 								{{ row.kind === "home" ? __("Remove request") : __("Reject request") }}
-							</Button>
-							<Button variant="ghost" @click="confirming = ''">{{ __("Cancel") }}</Button>
+							</button>
+							<button type="button" class="hr-btn" @click="confirming = ''">{{ __("Cancel") }}</button>
 						</template>
 					</div>
 				</article>
@@ -113,6 +123,7 @@ import { createResource, FeatherIcon, toast } from "frappe-ui"
 
 import KindBadge from "@/components/KindBadge.vue"
 import { REQUEST_STYLES } from "@/utils/dayKinds"
+import { errorText } from "@/utils/errorText"
 
 const __ = inject("$translate")
 const dayjs = inject("$dayjs")
@@ -169,10 +180,10 @@ function formatDays(value) {
 }
 
 function daysLabel(row) {
-	if (row.half_day) return __("Half day")
+	if (row.half_day && Number(row.days) === 0.5) return __("Half day")
 	if (row.kind === "home") {
 		const days = Number(row.days)
-		return days === 1 ? __("1 day") : __("{0} days", [days])
+		return days === 1 ? __("1 day") : __("{0} days", [formatDays(days)])
 	}
 	const booked = formatDays(row.days)
 	const label = Number(row.days) === 1 ? __("1 leave day") : __("{0} leave days", [booked])
@@ -197,11 +208,6 @@ function workedNote(row) {
 	)
 }
 
-function messageOf(error) {
-	const message = error?.messages?.[0] || error?.message || __("Something went wrong")
-	return String(message).replace(/<[^>]+>/g, "")
-}
-
 async function choose(row, name) {
 	errorFor.value = ""
 	errorMessage.value = ""
@@ -218,7 +224,7 @@ async function choose(row, name) {
 		await pending.reload()
 	} catch (error) {
 		errorFor.value = row.name
-		errorMessage.value = messageOf(error)
+		errorMessage.value = errorText(error, __)
 	} finally {
 		busy.value = ""
 	}

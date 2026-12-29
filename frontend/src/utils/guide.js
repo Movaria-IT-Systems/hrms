@@ -251,7 +251,7 @@ const SECTIONS = [
 					},
 					{
 						lead: "If it will not save",
-						text: "The employee or the company has no holiday list. An employee on shifts also needs the shift on the request.",
+						text: "There is no working day in the period, vacation is already requested for a day, or leave is approved for all its days. It also fails when the employee and the company have no holiday list. An employee on shifts also needs the shift on the request.",
 					},
 				],
 			},
@@ -279,7 +279,7 @@ const SECTIONS = [
 					},
 					{
 						lead: "After a decision",
-						text: "The row stays as Approved or Rejected. This screen cannot cancel it. Ask HR.",
+						text: "The row shows Approved, Rejected, or Cancelled. A rejected home office request is removed. This screen cannot cancel a request that is approved. Ask HR.",
 					},
 				],
 			},
@@ -681,7 +681,7 @@ const SECTIONS = [
 					},
 					{
 						lead: "Leave Approver Mandatory",
-						text: "HR Settings. It only makes the field required on the desk form. The app still saves a draft when the approver is empty.",
+						text: "HR Settings. Keep it off. When it is on, the app refuses the leave request of an employee without an approver. When it is off, the request waits for HR.",
 					},
 					{
 						lead: "Home office",

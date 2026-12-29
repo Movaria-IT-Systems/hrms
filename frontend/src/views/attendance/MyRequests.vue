@@ -142,15 +142,16 @@ function datesOf(row) {
 }
 
 function statusOf(row) {
-	if (row.docstatus === 1 || row.status === "Approved") return __("Approved")
+	// A rejected leave is submitted too, so its status counts first.
 	if (row.status === "Rejected") return __("Rejected")
 	if (row.status === "Cancelled") return __("Cancelled")
+	if (row.docstatus === 1 || row.status === "Approved") return __("Approved")
 	return __("Waiting")
 }
 
 function statusClass(row) {
-	if (row.docstatus === 1 || row.status === "Approved") return "bg-green-100 text-green-900"
 	if (row.status === "Rejected" || row.status === "Cancelled") return "bg-gray-200 text-gray-700"
+	if (row.docstatus === 1 || row.status === "Approved") return "bg-green-100 text-green-900"
 	return "bg-orange-100 text-orange-900"
 }
 
