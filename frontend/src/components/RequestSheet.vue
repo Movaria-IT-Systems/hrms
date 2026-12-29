@@ -88,10 +88,10 @@
 							</option>
 						</select>
 						<div
-							v-if="halfDay"
+							v-if="asksForPart"
 							class="grid grid-cols-2 gap-2"
 							role="radiogroup"
-							:aria-label="kind === 'home_office' ? __('Home office in the') : __('Free in the')"
+							:aria-label="__('Free in the')"
 						>
 							<button
 								v-for="part in DAY_PARTS"
@@ -111,7 +111,7 @@
 								{{ part.label }}
 							</button>
 						</div>
-						<p v-if="halfDay && !halfDayPart && !readOnly" class="text-sm text-gray-600">
+						<p v-if="asksForPart && !halfDayPart && !readOnly" class="text-sm text-gray-600">
 							{{ __("Choose morning or afternoon.") }}
 						</p>
 					</div>
@@ -200,6 +200,9 @@ const DAY_PARTS = [
 	{ value: "Morning", label: __("Morning") },
 	{ value: "Afternoon", label: __("Afternoon") },
 ]
+
+// Which half is free matters to colleagues. With home office the person is at work all day.
+const asksForPart = computed(() => halfDay.value && kind.value !== "home_office")
 
 const readOnly = computed(() => Boolean(existing.value) && !existing.value.editable)
 const hasIllnessType = computed(() => leaveTypes.value.some((option) => option.illness))
@@ -296,7 +299,7 @@ const notePlaceholder = computed(() => {
 
 const canSave = computed(() => {
 	if (!dayCount.value) return false
-	if (halfDay.value && !halfDayPart.value) return false
+	if (asksForPart.value && !halfDayPart.value) return false
 	if (kind.value === "home_office") return true
 	if (leaveDays.value !== null && Number(leaveDays.value) <= 0) return false
 	return Boolean(leaveType.value)
@@ -379,7 +382,7 @@ async function save() {
 			leave_type: kind.value === "home_office" ? null : leaveType.value,
 			half_day: halfDay.value ? 1 : 0,
 			half_day_date: halfDay.value ? halfDayDate.value || fromDate.value : null,
-			half_day_part: halfDay.value ? halfDayPart.value : null,
+			half_day_part: asksForPart.value ? halfDayPart.value : null,
 			note: note.value,
 			name: existing.value?.name || null,
 		})
