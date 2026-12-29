@@ -141,6 +141,20 @@
 		box-shadow: inset 0 0 0 1px #2e2e2e;
 	}
 
+	/* Buttons of frappe-ui: solid gray is black on black here, ghost buttons are dark gray icons. */
+	html button.bg-surface-gray-7 {
+		background-color: #1b7aad;
+	}
+	html button.bg-surface-gray-7:hover {
+		background-color: #166592;
+	}
+	html button.bg-transparent.text-ink-gray-8 {
+		color: #e4e4e7;
+	}
+	html button.bg-transparent.text-ink-gray-8:hover {
+		background-color: #2a2a2a;
+	}
+
 	/* Forecast-style status cells: a tinted fill, a bright edge, light text. */
 	html .bg-green-50,
 	html .bg-green-100,

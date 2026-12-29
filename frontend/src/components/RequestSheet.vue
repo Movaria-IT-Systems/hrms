@@ -142,16 +142,15 @@
 						>
 							{{ existing ? __("Save changes") : __("Send request") }}
 						</Button>
-						<Button
+						<button
 							v-if="existing"
-							variant="subtle"
-							theme="red"
-							class="w-full py-5 text-base"
-							:loading="withdrawing"
+							type="button"
+							class="hr-btn hr-btn-lg hr-btn-danger w-full justify-center"
+							:disabled="withdrawing"
 							@click="withdraw"
 						>
 							{{ confirmWithdraw ? __("Tap again to withdraw") : __("Withdraw request") }}
-						</Button>
+						</button>
 					</div>
 				</template>
 			</div>
@@ -165,6 +164,7 @@ import { modalController } from "@ionic/vue"
 import { call, ErrorMessage, FeatherIcon } from "frappe-ui"
 
 import CustomIonModal from "@/components/CustomIonModal.vue"
+import { errorText } from "@/utils/errorText"
 
 const props = defineProps({
 	open: { type: Boolean, default: false },
@@ -232,14 +232,17 @@ const title = computed(() => {
 const statusLabel = computed(() => {
 	const request = existing.value
 	if (!request) return ""
-	if (request.docstatus === 1) return __("Approved")
+	// A rejected leave is submitted too, so its status counts first.
 	if (request.status === "Rejected") return __("Rejected")
+	if (request.status === "Cancelled") return __("Cancelled")
+	if (request.docstatus === 1) return __("Approved")
 	return __("Waiting for approval")
 })
 
-const statusTone = computed(() =>
-	existing.value?.docstatus === 1 ? "text-green-700" : "text-orange-700"
-)
+const statusTone = computed(() => {
+	if (["Rejected", "Cancelled"].includes(existing.value?.status)) return "text-gray-700"
+	return existing.value?.docstatus === 1 ? "text-green-700" : "text-orange-700"
+})
 
 const rangeDates = computed(() => {
 	if (!fromDate.value || !toDate.value) return []
@@ -359,15 +362,10 @@ async function reset() {
 		await loadOptions(fromDate.value)
 		pickLeaveType()
 	} catch (error) {
-		errorMessage.value = messageOf(error)
+		errorMessage.value = errorText(error, __)
 	} finally {
 		loading.value = false
 	}
-}
-
-function messageOf(error) {
-	const message = error?.messages?.[0] || error?.message || __("Something went wrong")
-	return String(message).replace(/<[^>]+>/g, "")
 }
 
 async function save() {
@@ -388,7 +386,7 @@ async function save() {
 		emit("saved", saved)
 		dismiss()
 	} catch (error) {
-		errorMessage.value = messageOf(error)
+		errorMessage.value = errorText(error, __)
 	} finally {
 		saving.value = false
 	}
@@ -409,7 +407,7 @@ async function withdraw() {
 		emit("deleted", existing.value)
 		dismiss()
 	} catch (error) {
-		errorMessage.value = messageOf(error)
+		errorMessage.value = errorText(error, __)
 	} finally {
 		withdrawing.value = false
 	}
