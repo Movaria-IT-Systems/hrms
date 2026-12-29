@@ -43,6 +43,8 @@ const formFields = createResource({
 	params: { doctype: "Attendance Request" },
 	auto: true,
 	transform(data) {
+		// A switch for HR, on the desk.
+		data = data.filter((field) => field.fieldname !== "custom_skip_outlook")
 		if (props.id) return data
 		return data.filter(
 			(field) => !["employee", "employee_name", "status", "company"].includes(field.fieldname)

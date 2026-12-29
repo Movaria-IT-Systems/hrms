@@ -178,6 +178,8 @@ function getFilteredFields(fields) {
 		"sb_other_details",
 		"salary_slip",
 		"letter_head",
+		// A switch for HR, on the desk.
+		"custom_skip_outlook",
 	]
 
 	const employeeFields = [
