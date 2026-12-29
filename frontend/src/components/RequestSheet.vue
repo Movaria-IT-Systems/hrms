@@ -87,6 +87,33 @@
 								{{ dayjs(date).format("ddd, D MMM") }}
 							</option>
 						</select>
+						<div
+							v-if="halfDay"
+							class="grid grid-cols-2 gap-2"
+							role="radiogroup"
+							:aria-label="kind === 'home_office' ? __('Home office in the') : __('Free in the')"
+						>
+							<button
+								v-for="part in DAY_PARTS"
+								:key="part.value"
+								type="button"
+								role="radio"
+								:aria-checked="halfDayPart === part.value ? 'true' : 'false'"
+								class="rounded-lg border px-3 py-2 text-sm font-medium"
+								:class="
+									halfDayPart === part.value
+										? 'border-blue-400 bg-blue-50 text-blue-900'
+										: 'border-gray-200 text-gray-700'
+								"
+								:disabled="readOnly"
+								@click="halfDayPart = part.value"
+							>
+								{{ part.label }}
+							</button>
+						</div>
+						<p v-if="halfDay && !halfDayPart && !readOnly" class="text-sm text-gray-600">
+							{{ __("Choose morning or afternoon.") }}
+						</p>
 					</div>
 
 					<div class="flex flex-col gap-1.5">
@@ -158,6 +185,8 @@ const fromDate = ref("")
 const toDate = ref("")
 const halfDay = ref(false)
 const halfDayDate = ref("")
+// Empty for older requests, which did not ask for it.
+const halfDayPart = ref("")
 const note = ref("")
 const existing = ref(null)
 const leaveTypes = ref([])
@@ -166,6 +195,11 @@ const saving = ref(false)
 const withdrawing = ref(false)
 const confirmWithdraw = ref(false)
 const errorMessage = ref("")
+
+const DAY_PARTS = [
+	{ value: "Morning", label: __("Morning") },
+	{ value: "Afternoon", label: __("Afternoon") },
+]
 
 const readOnly = computed(() => Boolean(existing.value) && !existing.value.editable)
 const hasIllnessType = computed(() => leaveTypes.value.some((option) => option.illness))
@@ -262,6 +296,7 @@ const notePlaceholder = computed(() => {
 
 const canSave = computed(() => {
 	if (!dayCount.value) return false
+	if (halfDay.value && !halfDayPart.value) return false
 	if (kind.value === "home_office") return true
 	if (leaveDays.value !== null && Number(leaveDays.value) <= 0) return false
 	return Boolean(leaveType.value)
@@ -311,6 +346,7 @@ async function reset() {
 			toDate.value = request.to_date
 			halfDay.value = Boolean(request.half_day)
 			halfDayDate.value = request.half_day_date || request.from_date
+			halfDayPart.value = request.half_day_part || ""
 			note.value = request.note || ""
 			leaveType.value = request.leave_type || ""
 		} else {
@@ -319,6 +355,7 @@ async function reset() {
 			toDate.value = props.toDate || fromDate.value
 			halfDay.value = false
 			halfDayDate.value = fromDate.value
+			halfDayPart.value = ""
 			note.value = ""
 			leaveType.value = ""
 		}
@@ -342,6 +379,7 @@ async function save() {
 			leave_type: kind.value === "home_office" ? null : leaveType.value,
 			half_day: halfDay.value ? 1 : 0,
 			half_day_date: halfDay.value ? halfDayDate.value || fromDate.value : null,
+			half_day_part: halfDay.value ? halfDayPart.value : null,
 			note: note.value,
 			name: existing.value?.name || null,
 		})

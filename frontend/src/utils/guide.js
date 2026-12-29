@@ -167,7 +167,7 @@ const SECTIONS = [
 					},
 					{
 						lead: "Half day",
-						text: "One half day on the request, on the date you pick.",
+						text: "One half day on the request, on the date you pick, in the morning or in the afternoon.",
 					},
 					{
 						lead: "Over New Year",
