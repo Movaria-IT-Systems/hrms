@@ -322,6 +322,22 @@
 							<span class="font-semibold tabular-nums text-gray-900">{{ row.value }}</span>
 						</div>
 					</section>
+
+					<section v-if="earlierYears.length" class="rounded-2xl bg-white p-4">
+						<h3 class="text-base font-semibold text-gray-900">{{ __("Earlier years") }}</h3>
+						<p class="text-xs text-gray-500 mt-0.5">{{ __("Not part of your overtime balance, which starts at 0 every year.") }}</p>
+						<div class="mt-3 flex flex-col gap-2">
+							<div v-for="row in earlierYears" :key="row.year" class="flex items-baseline justify-between gap-3 text-sm">
+								<span class="font-medium text-gray-900">{{ row.year }}</span>
+								<span class="text-right tabular-nums text-gray-600">
+									{{ __("{0} worked of {1}", [formatHours(row.actual, 1), formatHours(row.target, 1)]) }}
+									<span v-if="row.overtime !== null" class="ml-2 inline-block whitespace-nowrap font-semibold text-gray-900">
+										{{ __("{0} overtime", [formatBalance(row.overtime)]) }}
+									</span>
+								</span>
+							</div>
+						</div>
+					</section>
 				</template>
 			</div>
 		</ion-content>
@@ -465,6 +481,8 @@ const extra = computed(() => {
 	}
 	return rows
 })
+
+const earlierYears = computed(() => (tracksTime.value && insights.data?.earlier_years) || [])
 
 const PROJECT_COLORS = ["#0f766e", "#7c3aed", "#2563eb", "#d97706", "#db2777", "#0891b2"]
 

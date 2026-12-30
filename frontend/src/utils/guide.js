@@ -91,7 +91,7 @@ const SECTIONS = [
 					},
 					{
 						lead: "Overtime balance",
-						text: "Shown on Home when the overtime ledger is enabled for the company. Otherwise the card says Not enabled.",
+						text: "Shown on Home when the overtime ledger is enabled for the company. Otherwise the card says Not enabled. It starts at 0 on 1 January. The hours of earlier years are in Insights.",
 					},
 				],
 			},
@@ -386,6 +386,11 @@ const SECTIONS = [
 						lead: "Also",
 						timeTracking: true,
 						text: "Missing days, average start and end from your punches, project hours booked against hours worked, and the overtime balance when the ledger is on.",
+					},
+					{
+						lead: "Earlier years",
+						timeTracking: true,
+						text: "Hours worked, target hours and overtime of each year before this one. They are not part of the overtime balance.",
 					},
 				],
 			},
