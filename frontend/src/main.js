@@ -19,7 +19,8 @@ import { IonicVue } from "@ionic/vue"
 import { session } from "@/data/session"
 import { userResource } from "@/data/user"
 import { employeeResource } from "@/data/employee"
-import { loadSetup, TIME_TRACKING_VIEWS, tracksTime } from "@/data/timeTracking"
+import { loadSetup, setup, TIME_TRACKING_VIEWS, tracksTime } from "@/data/timeTracking"
+import { isSwitchedOff, TIME_OFF_FOR_OVERTIME_VIEWS } from "@/utils/switchedOff"
 
 import dayjs from "@/utils/dayjs"
 import getIonicConfig from "@/utils/ionicConfig"
@@ -158,8 +159,9 @@ router.beforeEach(async (to, _, next) => {
 		} else {
 			// Refreshed at every start, so a switch by HR shows after a reload.
 			const loading = loadSetup()
-			if (TIME_TRACKING_VIEWS.includes(to.name)) await loading
+			if (TIME_TRACKING_VIEWS.includes(to.name) || TIME_OFF_FOR_OVERTIME_VIEWS.includes(to.name)) await loading
 			if (TIME_TRACKING_VIEWS.includes(to.name) && !tracksTime.value) next({ name: "Home" })
+			else if (isSwitchedOff(to.name, setup.data)) next({ name: "Home" })
 			else next()
 		}
 	} else {
