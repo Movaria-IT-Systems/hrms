@@ -24,7 +24,11 @@
 					/>
 					<slot name="actions" />
 					<router-link
-						v-if="createPermission?.data?.has_permission && props.doctype != 'Employee Checkin'"
+						v-if="
+							createPermission?.data?.has_permission &&
+							props.doctype != 'Employee Checkin' &&
+							!isSwitchedOff(formViewRoute, appSetup.data)
+						"
 						:to="{ name: formViewRoute }"
 						v-slot="{ navigate }"
 					>
@@ -157,6 +161,8 @@ import ListFiltersActionSheet from "@/components/ListFiltersActionSheet.vue"
 import CustomIonModal from "@/components/CustomIonModal.vue"
 import RequestActionSheet from "@/components/RequestActionSheet.vue"
 import { EMPLOYEE_CHECKIN_FIELDS } from "@/data/config/requestSummaryFields"
+import { setup as appSetup } from "@/data/timeTracking"
+import { isSwitchedOff } from "@/utils/switchedOff"
 
 import useWorkflow from "@/composables/workflow"
 import { useListUpdate } from "@/composables/realtime"
